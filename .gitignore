@@ -1,0 +1,21 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Node
+node_modules/
+dist/
+dist-ssr/
+
+# Rust / Tauri build artifacts (keep Cargo.lock tracked)
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Local AI / IDE / OS state
+.claude/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.local

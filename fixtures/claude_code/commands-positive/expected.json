@@ -1,0 +1,26 @@
+{
+  "cell": "claude_code/command",
+  "scope": "project",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "claude_code",
+      "scope": "project",
+      "kind": "command",
+      "nativeKey": "release-notes",
+      "locator": ".claude/commands/release-notes.md",
+      "presence": "files",
+      "enabled": "unknown",
+      "actions": [
+        {
+          "kind": "host_input",
+          "surface": "claude_code_session",
+          "text": "/release-notes",
+          "copyable": true
+        }
+      ]
+    }
+  ]
+}

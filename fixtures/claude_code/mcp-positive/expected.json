@@ -1,0 +1,40 @@
+{
+  "cell": "claude_code/mcp",
+  "scope": "global+project",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "claude_code",
+      "scope": "global",
+      "kind": "mcp",
+      "nativeKey": "global-db-docs",
+      "locator": ".claude.json#mcpServers.global-db-docs",
+      "transport": "stdio",
+      "copyableHostInput": false
+    },
+    {
+      "tool": "claude_code",
+      "scope": "project_private",
+      "kind": "mcp",
+      "nativeKey": "proj-a-private",
+      "locator": ".claude.json#projects[D:/synthetic/project-a].mcpServers.proj-a-private",
+      "transport": "http",
+      "copyableHostInput": false
+    },
+    {
+      "tool": "claude_code",
+      "scope": "project_shared",
+      "kind": "mcp",
+      "nativeKey": "proj-a-shared",
+      "locator": ".mcp.json#mcpServers.proj-a-shared",
+      "transport": "stdio",
+      "copyableHostInput": false
+    }
+  ],
+  "forbiddenInOutput": [
+    "proj-b-must-not-leak",
+    "SYNTHETIC_CLAUDE_SECRET_DO_NOT_LEAK"
+  ]
+}

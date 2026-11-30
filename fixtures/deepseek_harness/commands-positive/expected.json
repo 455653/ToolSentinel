@@ -1,0 +1,22 @@
+{
+  "cell": "deepseek_harness/command",
+  "scope": "profile:default",
+  "fixtureType": "synthetic",
+  "upstreamSnapshot": "deepseek-ai/deepseek-harness@4b399c3",
+  "hostVersion": "pending-windows-verification",
+  "staticLimitation": "runtime-human-command-registry-not-statically-enumerable",
+  "expectedCoverage": "partially_visible",
+  "expectedRecords": [
+    {
+      "tool": "deepseek_harness",
+      "scope": "profile:default",
+      "kind": "command",
+      "nativeKey": "/compact",
+      "providedBy": "@deepseek-ai/dsh-command-compact",
+      "presence": "declared",
+      "enabled": "unknown",
+      "evidence": "static-versioned-command-map:4b399c3"
+    }
+  ],
+  "runtimeOnlyNotice": "@synthetic/runtime-only-plugin: statically non-enumerable; never infer slash command from package name."
+}

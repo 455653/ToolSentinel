@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+  <!-- Original ToolSentinel Sentinel-Bot Spritesheet (CC0 / Project-Original, 4x2 grid, 128x128 per frame) -->
+  <!-- Row 0 (y=0): idle frames 0..3 -->
+  <g id="idle-0" transform="translate(0,0)">
+    <rect x="24" y="24" width="80" height="80" rx="24" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/>
+    <circle cx="50" cy="58" r="7" fill="#38bdf8"/>
+    <circle cx="78" cy="58" r="7" fill="#38bdf8"/>
+    <path d="M52 78 Q64 86 76 78" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="14" r="6" fill="#38bdf8"/>
+    <line x1="64" y1="20" x2="64" y2="24" stroke="#38bdf8" stroke-width="3"/>
+  </g>
+  <g id="idle-1" transform="translate(128,0)">
+    <rect x="24" y="22" width="80" height="80" rx="24" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/>
+    <circle cx="50" cy="56" r="7" fill="#38bdf8"/>
+    <circle cx="78" cy="56" r="7" fill="#38bdf8"/>
+    <path d="M52 76 Q64 84 76 76" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="12" r="6" fill="#7dd3fc"/>
+    <line x1="64" y1="18" x2="64" y2="22" stroke="#38bdf8" stroke-width="3"/>
+  </g>
+  <g id="idle-2" transform="translate(256,0)">
+    <rect x="24" y="24" width="80" height="80" rx="24" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/>
+    <rect x="43" y="56" width="14" height="4" rx="2" fill="#38bdf8"/>
+    <rect x="71" y="56" width="14" height="4" rx="2" fill="#38bdf8"/>
+    <path d="M52 78 Q64 86 76 78" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="14" r="6" fill="#38bdf8"/>
+    <line x1="64" y1="20" x2="64" y2="24" stroke="#38bdf8" stroke-width="3"/>
+  </g>
+  <g id="idle-3" transform="translate(384,0)">
+    <rect x="24" y="26" width="80" height="80" rx="24" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/>
+    <circle cx="50" cy="60" r="7" fill="#38bdf8"/>
+    <circle cx="78" cy="60" r="7" fill="#38bdf8"/>
+    <path d="M52 80 Q64 88 76 80" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="16" r="6" fill="#0ea5e9"/>
+    <line x1="64" y1="22" x2="64" y2="26" stroke="#38bdf8" stroke-width="3"/>
+  </g>
+
+  <!-- Row 1 (y=128): active / pulse frames 0..3 -->
+  <g id="active-0" transform="translate(0,128)">
+    <rect x="24" y="20" width="80" height="80" rx="24" fill="#0f172a" stroke="#22c55e" stroke-width="4"/>
+    <circle cx="50" cy="54" r="8" fill="#4ade80"/>
+    <circle cx="78" cy="54" r="8" fill="#4ade80"/>
+    <path d="M50 76 Q64 88 78 76" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="10" r="7" fill="#22c55e"/>
+  </g>
+  <g id="active-1" transform="translate(128,128)">
+    <rect x="24" y="16" width="80" height="80" rx="24" fill="#0f172a" stroke="#22c55e" stroke-width="4"/>
+    <circle cx="50" cy="50" r="8" fill="#86efac"/>
+    <circle cx="78" cy="50" r="8" fill="#86efac"/>
+    <path d="M50 72 Q64 84 78 72" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="8" r="8" fill="#4ade80"/>
+  </g>
+  <g id="active-2" transform="translate(256,128)">
+    <rect x="24" y="20" width="80" height="80" rx="24" fill="#0f172a" stroke="#22c55e" stroke-width="4"/>
+    <circle cx="50" cy="54" r="8" fill="#4ade80"/>
+    <circle cx="78" cy="54" r="8" fill="#4ade80"/>
+    <path d="M50 76 Q64 88 78 76" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="10" r="7" fill="#22c55e"/>
+  </g>
+  <g id="active-3" transform="translate(384,128)">
+    <rect x="24" y="24" width="80" height="80" rx="24" fill="#0f172a" stroke="#22c55e" stroke-width="4"/>
+    <circle cx="50" cy="58" r="8" fill="#22c55e"/>
+    <circle cx="78" cy="58" r="8" fill="#22c55e"/>
+    <path d="M50 80 Q64 90 78 80" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="14" r="6" fill="#22c55e"/>
+  </g>
+</svg>

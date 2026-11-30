@@ -1,0 +1,4 @@
+plugins:
+  - id: demo-plugin-row
+    name: "@synthetic/dsh-demo-plugin"
+    config: {}

@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "pet-capability",
+  "description": "Minimal capability for pet/ball window: drag, open panel, recover, display mode only. Explicitly excludes copy_action and scan commands.",
+  "windows": ["pet"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-position",
+    "allow-get-window-identity",
+    "allow-open-panel",
+    "allow-recover-pet-window",
+    "allow-get-ui-settings",
+    "allow-set-display-mode"
+  ]
+}

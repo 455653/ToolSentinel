@@ -1,0 +1,19 @@
+{
+  "cell": "claude_code/agent",
+  "scope": "project",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "claude_code",
+      "scope": "project",
+      "kind": "agent",
+      "nativeKey": "code-reviewer",
+      "locator": ".claude/agents/code-reviewer.md",
+      "name": "code-reviewer",
+      "presence": "files",
+      "enabled": "unknown"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "version": "classify-dict-v1",
+  "threshold": 3,
+  "categories": [
+    {
+      "tag": "CTF/数字取证",
+      "ruleId": "cat_ctf_forensics_v1",
+      "keywords": [
+        "ctf", "forensics", "取证", "数字取证", "pcap", "volatility", "stego",
+        "隐写", "逆向", "reverse", "pwn", "exploit", "malware", "内存取证",
+        "时间线", "timeline", "osint", "crypto", "密码学", "二进制", "取证分析"
+      ],
+      "cooccurKeywords": ["web"],
+      "cooccurRequired": ["ctf", "exploit", "pwn", "forensics", "取证", "渗透", "漏洞"]
+    },
+    {
+      "tag": "前端",
+      "ruleId": "cat_frontend_v1",
+      "keywords": [
+        "frontend", "前端", "react", "vue", "svelte", "css", "tailwind", "html",
+        "vite", "webpack", "nextjs", "ui", "组件", "样式", "浏览器", "dom",
+        "typescript", "jsx", "tsx", "页面", "布局", "web-ui"
+      ],
+      "cooccurKeywords": [],
+      "cooccurRequired": []
+    },
+    {
+      "tag": "后端",
+      "ruleId": "cat_backend_v1",
+      "keywords": [
+        "backend", "后端", "api", "rest", "grpc", "graphql", "microservice", "微服务",
+        "server", "服务端", "spring", "fastapi", "express", "nestjs", "gin", "rust-api",
+        "auth", "鉴权", "oauth", "jwt", "队列", "kafka", "redis", "接口设计"
+      ],
+      "cooccurKeywords": ["go"],
+      "cooccurRequired": ["service", "api", "server", "后端", "服务", "grpc", "gin"]
+    },
+    {
+      "tag": "数据库",
+      "ruleId": "cat_database_v1",
+      "keywords": [
+        "database", "数据库", "sql", "sqlite", "postgres", "postgresql", "mysql",
+        "mongodb", "schema", "migration", "迁移", "索引", "表结构", "orm",
+        "prisma", "fts5", "查询优化", "db"
+      ],
+      "cooccurKeywords": [],
+      "cooccurRequired": []
+    },
+    {
+      "tag": "网页采集",
+      "ruleId": "cat_scraping_v1",
+      "keywords": [
+        "scrape", "scraper", "scraping", "crawler", "crawl", "spider", "爬虫",
+        "采集", "网页采集", "抓取", "playwright", "puppeteer", "beautifulsoup",
+        "cheerio", "rss", "sitemap", "提取网页"
+      ],
+      "cooccurKeywords": [],
+      "cooccurRequired": []
+    },
+    {
+      "tag": "测试",
+      "ruleId": "cat_testing_v1",
+      "keywords": [
+        "test", "testing", "测试", "单元测试", "集成测试", "e2e", "vitest", "jest",
+        "pytest", "cypress", "coverage", "覆盖率", "mock", "benchmark", "基准测试",
+        "qa", "回归测试", "断言", "lint"
+      ],
+      "cooccurKeywords": [],
+      "cooccurRequired": []
+    },
+    {
+      "tag": "文档处理",
+      "ruleId": "cat_docs_v1",
+      "keywords": [
+        "docs", "doc", "documentation", "文档", "文档处理", "markdown", "readme",
+        "changelog", "发布说明", "release-notes", "pdf", "docx", "xlsx", "pptx",
+        "总结", "翻译", "写作", "手册", "规范", "wiki", "报告"
+      ],
+      "cooccurKeywords": [],
+      "cooccurRequired": []
+    },
+    {
+      "tag": "通用工具",
+      "ruleId": "cat_utility_v1",
+      "keywords": [
+        "git", "docker", "kubernetes", "k8s", "ci", "cd", "devops", "deploy",
+        "部署", "运维", "shell", "cli", "compact", "压缩上下文", "重构", "refactor",
+        "review", "代码审查", "triage", "归类", "工具", "自动化", "workflow"
+      ],
+      "cooccurKeywords": [],
+      "cooccurRequired": []
+    }
+  ]
+}

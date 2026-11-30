@@ -1,0 +1,27 @@
+{
+  "cell": "claude_code/plugin",
+  "scope": "global",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "claude_code",
+      "scope": "global",
+      "kind": "plugin",
+      "nativeKey": "security-kit@demo-market",
+      "version": "0.2.0",
+      "presence": "installed",
+      "enabled": "yes"
+    },
+    {
+      "tool": "claude_code",
+      "scope": "global",
+      "kind": "plugin",
+      "nativeKey": "declared-only@demo-market",
+      "presence": "declared",
+      "enabled": "yes",
+      "diagnosticCode": "INSTALL_RECORD_MISSING"
+    }
+  ]
+}

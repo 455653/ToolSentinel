@@ -1,0 +1,6 @@
+plugins:
+  - id: preset-row-1
+    name: "@deepseek-ai/dsh-agent-preset"
+    config:
+      id: forensics-preset
+      description: 面向数字取证资料整理的预设代理。

@@ -1,0 +1,9 @@
+{
+  "name": "@synthetic/dsh-demo-bundle",
+  "version": "0.1.0",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

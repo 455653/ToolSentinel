@@ -1,0 +1,35 @@
+{
+  "cell": "codex/mcp",
+  "scope": "project",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "codex",
+      "scope": "project",
+      "kind": "mcp",
+      "nativeKey": "docs_search",
+      "locator": ".codex/config.toml#mcp_servers.docs_search",
+      "transport": "stdio",
+      "presence": "declared",
+      "enabled": "yes",
+      "copyableHostInput": false
+    },
+    {
+      "tool": "codex",
+      "scope": "project",
+      "kind": "mcp",
+      "nativeKey": "remote_api",
+      "locator": ".codex/config.toml#mcp_servers.remote_api",
+      "transport": "http",
+      "presence": "declared",
+      "enabled": "no",
+      "copyableHostInput": false
+    }
+  ],
+  "forbiddenInOutput": [
+    "SYNTHETIC_DUMMY_SECRET_DO_NOT_LEAK",
+    "docs-server.js"
+  ]
+}

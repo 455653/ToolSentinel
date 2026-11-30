@@ -1,0 +1,26 @@
+{
+  "cell": "deepseek_harness/skill",
+  "scope": "project",
+  "fixtureType": "synthetic",
+  "upstreamSnapshot": "deepseek-ai/deepseek-harness@4b399c3",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "deepseek_harness",
+      "scope": "project",
+      "kind": "skill",
+      "nativeKey": "ctf-forensics",
+      "locator": ".dsh/skills/ctf-forensics/SKILL.md",
+      "presence": "files"
+    },
+    {
+      "tool": "deepseek_harness",
+      "scope": "project",
+      "kind": "skill",
+      "nativeKey": "quick-lint",
+      "locator": ".dsh/skills/quick-lint.md",
+      "presence": "files"
+    }
+  ]
+}

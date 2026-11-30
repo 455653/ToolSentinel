@@ -1,0 +1,27 @@
+{
+  "cell": "codex/agent",
+  "scope": "project",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "codex",
+      "scope": "project",
+      "kind": "agent",
+      "nativeKey": "triage-helper",
+      "locator": ".codex/agents/triage.toml",
+      "name": "triage-helper",
+      "presence": "files",
+      "enabled": "unknown",
+      "actions": [
+        {
+          "kind": "prompt",
+          "surface": "codex_cli",
+          "copyable": true
+        }
+      ]
+    }
+  ],
+  "excludedFiles": ["AGENTS.md"]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "proj-a-shared": {
+      "command": "npx",
+      "args": ["-y", "synthetic-mcp-server"]
+    }
+  }
+}

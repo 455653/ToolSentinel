@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "global-db-docs": {
+      "command": "node",
+      "args": ["db-docs.js"],
+      "env": {
+        "API_TOKEN": "SYNTHETIC_CLAUDE_SECRET_DO_NOT_LEAK"
+      }
+    }
+  },
+  "projects": {
+    "D:/synthetic/project-a": {
+      "mcpServers": {
+        "proj-a-private": {
+          "type": "http",
+          "url": "https://example.invalid/project-a"
+        }
+      }
+    },
+    "D:/synthetic/project-b": {
+      "mcpServers": {
+        "proj-b-must-not-leak": {
+          "command": "python",
+          "args": ["b.py"]
+        }
+      }
+    }
+  }
+}

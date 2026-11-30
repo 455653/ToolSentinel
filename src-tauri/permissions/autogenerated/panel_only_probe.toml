@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-panel-only-probe"
+description = "Enables the panel_only_probe command without any pre-configured scope."
+commands.allow = ["panel_only_probe"]
+
+[[permission]]
+identifier = "deny-panel-only-probe"
+description = "Denies the panel_only_probe command without any pre-configured scope."
+commands.deny = ["panel_only_probe"]

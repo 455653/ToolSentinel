@@ -1,0 +1,34 @@
+{
+  "cell": "claude_code/skill",
+  "scope": "project",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "claude_code",
+      "scope": "project",
+      "kind": "skill",
+      "nativeKey": "api-docs",
+      "locator": ".claude/skills/api-docs/SKILL.md",
+      "userInvocable": true,
+      "actions": [
+        {
+          "kind": "host_input",
+          "surface": "claude_code_session",
+          "text": "/api-docs",
+          "copyable": true
+        }
+      ]
+    },
+    {
+      "tool": "claude_code",
+      "scope": "project",
+      "kind": "skill",
+      "nativeKey": "ctf-forensics",
+      "locator": ".claude/skills/ctf-forensics/SKILL.md",
+      "userInvocable": false,
+      "copyableHostInput": false
+    }
+  ]
+}

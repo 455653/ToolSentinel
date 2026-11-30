@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-guide"
+description = "Enables the get_guide command without any pre-configured scope."
+commands.allow = ["get_guide"]
+
+[[permission]]
+identifier = "deny-get-guide"
+description = "Denies the get_guide command without any pre-configured scope."
+commands.deny = ["get_guide"]

@@ -1,0 +1,2 @@
+# Legacy layout clue only - must NEVER trigger migration
+legacyMcp: true

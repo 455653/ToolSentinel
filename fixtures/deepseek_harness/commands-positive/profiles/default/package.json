@@ -1,0 +1,9 @@
+{
+  "name": "dsh-profile-commands",
+  "private": true,
+  "dsh": {
+    "profile": {
+      "bundles": ["@deepseek-ai/dsh-command-compact", "@synthetic/runtime-only-plugin"]
+    }
+  }
+}

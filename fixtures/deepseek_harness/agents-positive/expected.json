@@ -1,0 +1,20 @@
+{
+  "cell": "deepseek_harness/agent",
+  "scope": "profile:default",
+  "fixtureType": "synthetic",
+  "upstreamSnapshot": "deepseek-ai/deepseek-harness@4b399c3",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "partially_visible",
+  "expectedRecords": [
+    {
+      "tool": "deepseek_harness",
+      "scope": "profile:default",
+      "kind": "agent",
+      "nativeKey": "forensics-preset",
+      "locator": "profiles/default/cordis.patch.yml#plugins[id=preset-row-1]",
+      "presence": "declared",
+      "enabled": "unknown"
+    }
+  ],
+  "notes": "Only static @deepseek-ai/dsh-agent-preset declarations are indexed; runtime-created agents are excluded."
+}

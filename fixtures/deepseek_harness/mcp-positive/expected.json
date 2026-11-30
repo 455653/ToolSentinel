@@ -1,0 +1,33 @@
+{
+  "cell": "deepseek_harness/mcp",
+  "scope": "profile:default",
+  "fixtureType": "synthetic",
+  "upstreamSnapshot": "deepseek-ai/deepseek-harness@4b399c3",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "partially_visible",
+  "expectedRecords": [
+    {
+      "tool": "deepseek_harness",
+      "scope": "profile:default",
+      "kind": "mcp",
+      "nativeKey": "mcp-client-docs",
+      "transport": "stdio",
+      "presence": "declared",
+      "copyableHostInput": false
+    },
+    {
+      "tool": "deepseek_harness",
+      "scope": "profile:default",
+      "kind": "mcp",
+      "nativeKey": "sql-helper",
+      "transport": "http",
+      "presence": "declared",
+      "enabled": "yes",
+      "copyableHostInput": false
+    }
+  ],
+  "forbiddenInOutput": [
+    "SYNTHETIC_DSH_SECRET_DO_NOT_LEAK"
+  ],
+  "notes": "Runtime-registered MCP servers are statically invisible; legacy settings.yaml is read-only clue only."
+}

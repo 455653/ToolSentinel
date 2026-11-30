@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-recover-pet-window"
+description = "Enables the recover_pet_window command without any pre-configured scope."
+commands.allow = ["recover_pet_window"]
+
+[[permission]]
+identifier = "deny-recover-pet-window"
+description = "Denies the recover_pet_window command without any pre-configured scope."
+commands.deny = ["recover_pet_window"]

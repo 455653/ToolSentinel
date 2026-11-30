@@ -1,0 +1,13 @@
+{
+  "name": "dsh-profile-default",
+  "private": true,
+  "dependencies": {
+    "lodash": "^4.17.21",
+    "@synthetic/dsh-demo-bundle": "file:../../bundles/demo-bundle"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": ["@synthetic/dsh-demo-bundle"]
+    }
+  }
+}

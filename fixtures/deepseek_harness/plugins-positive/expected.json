@@ -1,0 +1,20 @@
+{
+  "cell": "deepseek_harness/plugin",
+  "scope": "profile:default",
+  "fixtureType": "synthetic",
+  "upstreamSnapshot": "deepseek-ai/deepseek-harness@4b399c3",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "partially_visible",
+  "expectedRecords": [
+    {
+      "tool": "deepseek_harness",
+      "scope": "profile:default",
+      "kind": "plugin",
+      "nativeKey": "@synthetic/dsh-demo-bundle",
+      "version": "0.1.0",
+      "presence": "files",
+      "enabled": "yes"
+    }
+  ],
+  "excludedDependencies": ["lodash"]
+}

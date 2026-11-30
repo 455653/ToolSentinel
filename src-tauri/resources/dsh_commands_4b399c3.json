@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "upstreamRepo": "deepseek-ai/deepseek-harness",
+  "upstreamCommit": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96",
+  "ruleRef": "dsh_static_command_map_4b399c3_v1",
+  "commands": [
+    {
+      "packageName": "@deepseek-ai/dsh-command-compact",
+      "command": "/compact",
+      "summary": "压缩当前 DeepSeek Harness 会话上下文（随插件提供）。",
+      "sourceEvidence": "deepseek-ai/deepseek-harness@4b399c3:packages/compaction/command-compact/src/index.ts"
+    }
+  ]
+}

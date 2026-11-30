@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-run-skill-scan-experiment"
+description = "Enables the run_skill_scan_experiment command without any pre-configured scope."
+commands.allow = ["run_skill_scan_experiment"]
+
+[[permission]]
+identifier = "deny-run-skill-scan-experiment"
+description = "Denies the run_skill_scan_experiment command without any pre-configured scope."
+commands.deny = ["run_skill_scan_experiment"]

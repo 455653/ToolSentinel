@@ -1,0 +1,22 @@
+{
+  "cell": "codex/command",
+  "scope": "global",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "staticLimitation": "legacy-deprecated-prompts-only",
+  "expectedCoverage": "partially_visible",
+  "expectedRecords": [
+    {
+      "tool": "codex",
+      "scope": "global",
+      "kind": "command",
+      "nativeKey": "prompts:daily-review",
+      "locator": ".codex/prompts/daily-review.md",
+      "presence": "files",
+      "enabled": "unknown",
+      "legacyDeprecated": true,
+      "copyableHostInput": false
+    }
+  ],
+  "notes": "Legacy /prompts:<name> syntax is deprecated; direct copy stays disabled until target host version confirms support."
+}

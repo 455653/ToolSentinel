@@ -1,0 +1,20 @@
+{
+  "cell": "codex/plugin",
+  "scope": "global",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "codex",
+      "scope": "global",
+      "kind": "plugin",
+      "nativeKey": "local-market/demo-plugin",
+      "locator": ".codex/plugins/cache/local-market/demo-plugin/1.0.0/plugin.json",
+      "version": "1.0.0",
+      "presence": "files",
+      "enabled": "unknown"
+    }
+  ],
+  "notes": "Stale cache without active enablement record must not be assumed enabled."
+}

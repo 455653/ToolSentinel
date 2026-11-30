@@ -1,0 +1,11 @@
+[mcp_servers.docs_search]
+command = "node"
+args = ["docs-server.js"]
+enabled = true
+
+[mcp_servers.remote_api]
+url = "https://example.invalid/mcp"
+enabled = false
+
+[mcp_servers.remote_api.http_headers]
+Authorization = "Bearer SYNTHETIC_DUMMY_SECRET_DO_NOT_LEAK"

@@ -1,0 +1,31 @@
+{
+  "cell": "codex/skill",
+  "scope": "project",
+  "fixtureType": "synthetic",
+  "hostVersion": "pending-windows-verification",
+  "expectedCoverage": "scanned",
+  "expectedRecords": [
+    {
+      "tool": "codex",
+      "scope": "project",
+      "kind": "skill",
+      "nativeKey": "ctf-forensics",
+      "locator": ".agents/skills/ctf-forensics/SKILL.md",
+      "name": "ctf-forensics",
+      "presence": "files",
+      "enabled": "unknown",
+      "actions": [
+        {
+          "kind": "host_input",
+          "surface": "codex_cli",
+          "text": "$ctf-forensics",
+          "copyable": true
+        }
+      ]
+    }
+  ],
+  "negativeCases": [
+    "nested-subskill-inside-skill-dir-not-double-counted",
+    "missing-skill-md-directory-ignored"
+  ]
+}

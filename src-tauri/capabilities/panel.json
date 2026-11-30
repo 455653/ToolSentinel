@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "panel-capability",
+  "description": "Capability for quick panel window: search, guide read, verified copy_action, open_detail, scan control, and hide on Esc.",
+  "windows": ["panel"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-hide",
+    "allow-get-window-identity",
+    "allow-panel-only-probe",
+    "allow-run-skill-scan-experiment",
+    "allow-start-scan",
+    "allow-cancel-scan",
+    "allow-get-scan-report",
+    "allow-search-entries",
+    "allow-get-entry",
+    "allow-get-guide",
+    "allow-copy-action",
+    "allow-open-detail",
+    "allow-get-ui-settings",
+    "allow-set-display-mode"
+  ]
+}

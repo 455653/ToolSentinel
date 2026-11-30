@@ -1,0 +1,17 @@
+plugins:
+  - id: mcp-client-docs
+    name: "@deepseek-ai/dsh-mcp-client"
+    config:
+      transport: stdio
+      command: node
+      args: ["docs-mcp.js"]
+      env:
+        SECRET_KEY: "SYNTHETIC_DSH_SECRET_DO_NOT_LEAK"
+  - id: mcp-mgr
+    name: "@deepseek-ai/dsh-mcp-manager"
+    config:
+      servers:
+        sql-helper:
+          transport: http
+          url: "https://example.invalid/dsh-mcp"
+          enabled: true
