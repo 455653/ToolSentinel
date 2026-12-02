@@ -8,12 +8,30 @@ import React, { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import spritesheetUrl from "../assets/sentinel-pet-spritesheet.svg";
+import amberSpritesheetUrl from "../assets/sentinel-amber-spritesheet.svg";
 import {
+  getSkinSettings,
   getUiSettings,
   openPanel,
   setDisplayMode,
   type DisplayMode,
+  type ReducedMotionMode,
+  type SkinSettingsState,
 } from "../ipc/client";
+
+export function resolveSkinSpritesheet(skinId: string): {
+  url: string;
+  fellBack: boolean;
+} {
+  if (skinId === "sentinel-amber") {
+    return { url: amberSpritesheetUrl, fellBack: false };
+  }
+  if (skinId === "sentinel-classic") {
+    return { url: spritesheetUrl, fellBack: false };
+  }
+  // Any unknown or broken skin safely falls back to the built-in default spritesheet.
+  return { url: spritesheetUrl, fellBack: true };
+}
 
 export type PetVisualState = "idle" | "active";
 
@@ -147,7 +165,7 @@ export const PetSpriteView: React.FC<PetSpriteViewProps> = ({
             }
           }}
           style={{
-            backgroundImage: `url(${spritesheet})`,
+            backgroundImage: `url("${spritesheet.replace(/"/g, "%22")}")`,
             backgroundPosition: getBackgroundPosition(
               currentState,
               currentFrame,
@@ -169,6 +187,8 @@ export const PetSpriteView: React.FC<PetSpriteViewProps> = ({
 
 export const PetWindow: React.FC = () => {
   const [displayMode, setMode] = useState<DisplayMode>("pet");
+  const [activeSkinId, setActiveSkinId] = useState<string>("sentinel-classic");
+  const [reducedMotion, setReducedMotion] = useState<ReducedMotionMode>("system");
   const [visualState, setVisualState] = useState<PetVisualState>("idle");
   const [frame, setFrame] = useState(0);
   const [bubble, setBubble] = useState("点击搜扩展 · 拖动移动");
@@ -178,26 +198,39 @@ export const PetWindow: React.FC = () => {
     void getUiSettings()
       .then((s) => setMode(s.displayMode))
       .catch(() => {});
+    void getSkinSettings()
+      .then((s) => {
+        setActiveSkinId(s.activeSkinId);
+        setReducedMotion(s.reducedMotion);
+      })
+      .catch(() => {});
 
-    const unlistenPromise = listen<{ displayMode: DisplayMode }>(
+    const unlistenMode = listen<{ displayMode: DisplayMode }>(
       "ui_mode_changed",
       (ev) => {
         setMode(ev.payload.displayMode);
       },
     );
+    const unlistenSkin = listen<SkinSettingsState>("ui_skin_changed", (ev) => {
+      setActiveSkinId(ev.payload.activeSkinId);
+      setReducedMotion(ev.payload.reducedMotion);
+    });
 
     const onVisibility = () => setPaused(document.hidden);
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      void unlistenPromise.then((u) => u());
+      void unlistenMode.then((u) => u());
+      void unlistenSkin.then((u) => u());
     };
   }, []);
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || paused || displayMode === "ball") {
+    const osReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shouldReduce =
+      reducedMotion === "reduce" || (reducedMotion === "system" && osReduced);
+    if (shouldReduce || paused || displayMode === "ball") {
       setFrame(0);
       return;
     }
@@ -205,7 +238,7 @@ export const PetWindow: React.FC = () => {
       setFrame((prev) => (prev + 1) % FRAMES_PER_ROW);
     }, 340);
     return () => window.clearInterval(timer);
-  }, [paused, displayMode]);
+  }, [paused, displayMode, reducedMotion]);
 
   const handleDragStart = () => {
     setVisualState("active");
@@ -240,6 +273,8 @@ export const PetWindow: React.FC = () => {
       .catch(() => {});
   };
 
+  const skinAsset = resolveSkinSpritesheet(activeSkinId);
+
   return (
     <div className="pet-root">
       <PetSpriteView
@@ -247,6 +282,7 @@ export const PetWindow: React.FC = () => {
         currentState={visualState}
         currentFrame={frame}
         displayMode={displayMode}
+        spritesheet={skinAsset.url}
         onSpriteClick={handleOpenPanel}
         onDragStart={handleDragStart}
       />

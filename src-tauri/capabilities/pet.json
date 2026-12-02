@@ -11,6 +11,7 @@
     "allow-open-panel",
     "allow-recover-pet-window",
     "allow-get-ui-settings",
-    "allow-set-display-mode"
+    "allow-set-display-mode",
+    "allow-get-skin-settings"
   ]
 }

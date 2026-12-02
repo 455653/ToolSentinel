@@ -5,9 +5,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
+  addUserTag,
   copyAction,
   getEntry,
   getGuide,
+  removeUserTag,
+  setFavorite,
   type ActionView,
   type EntryView,
   type GuideView,
@@ -20,6 +23,7 @@ export const DetailWindow: React.FC = () => {
   const [guide, setGuide] = useState<GuideView | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
+  const [newTag, setNewTag] = useState("");
 
   const loadEntry = useCallback(async (id: string) => {
     setErrorMsg(null);
@@ -49,9 +53,15 @@ export const DetailWindow: React.FC = () => {
         void loadEntry(entryId);
       }
     });
+    const u3 = listen("usage_changed", () => {
+      if (entryId) {
+        void loadEntry(entryId);
+      }
+    });
     return () => {
       void u1.then((f) => f());
       void u2.then((f) => f());
+      void u3.then((f) => f());
     };
   }, [entryId, loadEntry]);
 
@@ -82,6 +92,17 @@ export const DetailWindow: React.FC = () => {
         <>
           <section className="card">
             <div className="entry-top">
+              <button
+                type="button"
+                className={`chip ${entry.isFavorite ? "active" : ""}`}
+                onClick={() =>
+                  void setFavorite(entry.entryId, !entry.isFavorite)
+                    .then(() => loadEntry(entry.entryId))
+                    .catch((e) => setCopyMsg(`收藏更新失败：${String(e)}`))
+                }
+              >
+                {entry.isFavorite ? "★ 已收藏" : "☆ 收藏"}
+              </button>
               <strong>{entry.name}</strong>
               <span className="badge">{entry.tool}</span>
               <span className="badge">{entry.kind}</span>
@@ -91,6 +112,59 @@ export const DetailWindow: React.FC = () => {
             </div>
             <p style={{ margin: "8px 0 4px" }}>{entry.summary}</p>
             <p className="muted">本地来源：{entry.locator}</p>
+            <p className="muted" style={{ marginTop: 4 }}>
+              应用内统计：查看 {entry.viewCount} 次 · 复制 {entry.copyCount} 次（仅统计 ToolSentinel 应用内查看与复制，不含外部终端执行）
+            </p>
+            <div className="row" style={{ marginTop: 8, flexWrap: "wrap", gap: 6 }}>
+              {entry.userTags.map((ut) => (
+                <button
+                  key={ut}
+                  type="button"
+                  className="chip active"
+                  title="点击移除该个人标签"
+                  onClick={() =>
+                    void removeUserTag(entry.entryId, ut)
+                      .then(() => loadEntry(entry.entryId))
+                      .catch((e) => setCopyMsg(`移除标签失败：${String(e)}`))
+                  }
+                >
+                  #{ut} ×
+                </button>
+              ))}
+              <input
+                type="text"
+                value={newTag}
+                onChange={(e) => setNewTag(e.target.value)}
+                placeholder="输入个人标签（重扫保留）"
+                style={{ padding: "4px 8px", borderRadius: 6 }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newTag.trim()) {
+                    e.preventDefault();
+                    void addUserTag(entry.entryId, newTag.trim())
+                      .then(() => {
+                        setNewTag("");
+                        return loadEntry(entry.entryId);
+                      })
+                      .catch((err) => setCopyMsg(`添加标签失败：${String(err)}`));
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  if (!newTag.trim()) return;
+                  void addUserTag(entry.entryId, newTag.trim())
+                    .then(() => {
+                      setNewTag("");
+                      return loadEntry(entry.entryId);
+                    })
+                    .catch((err) => setCopyMsg(`添加标签失败：${String(err)}`));
+                }}
+              >
+                添加个人标签
+              </button>
+            </div>
           </section>
 
           <section className="card">

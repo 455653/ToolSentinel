@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+  <!-- Original ToolSentinel Amber-Mecha Spritesheet (MIT / Project-Original, 4x2 grid, 128x128 per frame) -->
+  <!-- Row 0 (y=0): idle frames 0..3 -->
+  <g id="amber-idle-0" transform="translate(0,0)">
+    <polygon points="64,18 104,38 100,90 64,108 28,90 24,38" fill="#291c0e" stroke="#f59e0b" stroke-width="4"/>
+    <rect x="40" y="52" width="18" height="10" rx="4" fill="#fbbf24"/>
+    <rect x="70" y="52" width="18" height="10" rx="4" fill="#fbbf24"/>
+    <path d="M50 80 L64 86 L78 80" fill="none" stroke="#fcd34d" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="12" r="5" fill="#f59e0b"/>
+  </g>
+  <g id="amber-idle-1" transform="translate(128,0)">
+    <polygon points="64,16 104,36 100,88 64,106 28,88 24,36" fill="#291c0e" stroke="#f59e0b" stroke-width="4"/>
+    <rect x="40" y="50" width="18" height="10" rx="4" fill="#fde68a"/>
+    <rect x="70" y="50" width="18" height="10" rx="4" fill="#fde68a"/>
+    <path d="M50 78 L64 84 L78 78" fill="none" stroke="#fcd34d" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="10" r="6" fill="#fbbf24"/>
+  </g>
+  <g id="amber-idle-2" transform="translate(256,0)">
+    <polygon points="64,18 104,38 100,90 64,108 28,90 24,38" fill="#291c0e" stroke="#f59e0b" stroke-width="4"/>
+    <rect x="40" y="55" width="18" height="4" rx="2" fill="#f59e0b"/>
+    <rect x="70" y="55" width="18" height="4" rx="2" fill="#f59e0b"/>
+    <path d="M50 80 L64 86 L78 80" fill="none" stroke="#fcd34d" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="12" r="5" fill="#f59e0b"/>
+  </g>
+  <g id="amber-idle-3" transform="translate(384,0)">
+    <polygon points="64,20 104,40 100,92 64,110 28,92 24,40" fill="#291c0e" stroke="#d97706" stroke-width="4"/>
+    <rect x="40" y="54" width="18" height="10" rx="4" fill="#f59e0b"/>
+    <rect x="70" y="54" width="18" height="10" rx="4" fill="#f59e0b"/>
+    <path d="M50 82 L64 88 L78 82" fill="none" stroke="#fcd34d" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="14" r="5" fill="#d97706"/>
+  </g>
+
+  <!-- Row 1 (y=128): active frames 0..3 -->
+  <g id="amber-active-0" transform="translate(0,128)">
+    <polygon points="64,14 106,36 100,88 64,106 28,88 22,36" fill="#1c1917" stroke="#fb923c" stroke-width="4"/>
+    <circle cx="49" cy="54" r="8" fill="#fdba74"/>
+    <circle cx="79" cy="54" r="8" fill="#fdba74"/>
+    <path d="M48 76 Q64 90 80 76" fill="none" stroke="#fb923c" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="8" r="7" fill="#fb923c"/>
+  </g>
+  <g id="amber-active-1" transform="translate(128,128)">
+    <polygon points="64,10 106,32 100,84 64,102 28,84 22,32" fill="#1c1917" stroke="#f97316" stroke-width="4"/>
+    <circle cx="49" cy="50" r="8" fill="#fed7aa"/>
+    <circle cx="79" cy="50" r="8" fill="#fed7aa"/>
+    <path d="M48 72 Q64 86 80 72" fill="none" stroke="#fb923c" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="6" r="8" fill="#fdba74"/>
+  </g>
+  <g id="amber-active-2" transform="translate(256,128)">
+    <polygon points="64,14 106,36 100,88 64,106 28,88 22,36" fill="#1c1917" stroke="#fb923c" stroke-width="4"/>
+    <circle cx="49" cy="54" r="8" fill="#fdba74"/>
+    <circle cx="79" cy="54" r="8" fill="#fdba74"/>
+    <path d="M48 76 Q64 90 80 76" fill="none" stroke="#fb923c" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="8" r="7" fill="#fb923c"/>
+  </g>
+  <g id="amber-active-3" transform="translate(384,128)">
+    <polygon points="64,18 106,40 100,92 64,110 28,92 22,40" fill="#1c1917" stroke="#ea580c" stroke-width="4"/>
+    <circle cx="49" cy="58" r="8" fill="#fb923c"/>
+    <circle cx="79" cy="58" r="8" fill="#fb923c"/>
+    <path d="M48 80 Q64 92 80 80" fill="none" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="64" cy="12" r="6" fill="#f97316"/>
+  </g>
+</svg>

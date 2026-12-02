@@ -247,7 +247,10 @@ fn t04_real_sqlite_migration_fts5_stable_id_race_guard_revoke_rebuild_and_restor
     let db = CatalogDb::open(&db_path).expect("open & migrate v1");
     let info = db.get_info().unwrap();
     println!("BUNDLED_SQLITE_VERSION={}", info.sqlite_version);
-    assert_eq!(info.schema_version, 1);
+    assert_eq!(
+        info.schema_version,
+        toolsentinel_lib::catalog::db::CURRENT_SCHEMA_VERSION
+    );
     assert_eq!(info.revision, "0");
     assert!(!info.sqlite_version.is_empty());
 

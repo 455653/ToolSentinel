@@ -7,10 +7,14 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import {
+  clearUsageHistory,
   copyAction,
+  getUsageOverview,
   openDetail,
   searchEntries,
+  setFavorite,
   type SearchEntryItem,
+  type UsageOverview,
 } from "../ipc/client";
 
 const TOOL_OPTIONS = [
@@ -31,7 +35,11 @@ export const PanelWindow: React.FC = () => {
   const [query, setQuery] = useState("");
   const [tools, setTools] = useState<string[]>([]);
   const [kinds, setKinds] = useState<string[]>([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<"relevance" | "recent" | "frequency">("relevance");
   const [items, setItems] = useState<SearchEntryItem[]>([]);
+  const [usage, setUsage] = useState<UsageOverview | null>(null);
+  const [showStats, setShowStats] = useState(false);
   const [revision, setRevision] = useState("0");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -40,8 +48,18 @@ export const PanelWindow: React.FC = () => {
   const isComposingRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  const refreshUsage = useCallback(() => {
+    void getUsageOverview(6).then(setUsage).catch(() => {});
+  }, []);
+
   const runSearch = useCallback(
-    async (q: string, tFilter: string[], kFilter: string[]) => {
+    async (
+      q: string,
+      tFilter: string[],
+      kFilter: string[],
+      favOnly: boolean,
+      sort: "relevance" | "recent" | "frequency",
+    ) => {
       setLoading(true);
       setErrorMsg(null);
       try {
@@ -51,6 +69,8 @@ export const PanelWindow: React.FC = () => {
           kinds: kFilter,
           scopeIds: [],
           tags: [],
+          favoritesOnly: favOnly,
+          sortBy: sort,
           cursor: null,
           pageSize: 30,
         });
@@ -69,8 +89,12 @@ export const PanelWindow: React.FC = () => {
   );
 
   useEffect(() => {
-    void runSearch(query, tools, kinds);
-  }, [query, tools, kinds, runSearch]);
+    void runSearch(query, tools, kinds, favoritesOnly, sortBy);
+  }, [query, tools, kinds, favoritesOnly, sortBy, runSearch]);
+
+  useEffect(() => {
+    refreshUsage();
+  }, [refreshUsage]);
 
   useEffect(() => {
     const u1 = listen("panel_focus_search", () => {
@@ -80,13 +104,19 @@ export const PanelWindow: React.FC = () => {
       }, 30);
     });
     const u2 = listen("catalog_changed", () => {
-      void runSearch(query, tools, kinds);
+      void runSearch(query, tools, kinds, favoritesOnly, sortBy);
+      refreshUsage();
+    });
+    const u3 = listen("usage_changed", () => {
+      void runSearch(query, tools, kinds, favoritesOnly, sortBy);
+      refreshUsage();
     });
     return () => {
       void u1.then((f) => f());
       void u2.then((f) => f());
+      void u3.then((f) => f());
     };
-  }, [query, tools, kinds, runSearch]);
+  }, [query, tools, kinds, favoritesOnly, sortBy, runSearch, refreshUsage]);
 
   const toggleFilter = (
     val: string,
@@ -167,6 +197,37 @@ export const PanelWindow: React.FC = () => {
       </header>
 
       <div className="filter-bar">
+        <button
+          type="button"
+          className={`chip ${favoritesOnly ? "active" : ""}`}
+          onClick={() => setFavoritesOnly((prev) => !prev)}
+        >
+          ★ 仅看收藏
+        </button>
+        <button
+          type="button"
+          className={`chip ${sortBy === "recent" ? "active" : ""}`}
+          onClick={() => setSortBy((prev) => (prev === "recent" ? "relevance" : "recent"))}
+        >
+          最近查看/复制
+        </button>
+        <button
+          type="button"
+          className={`chip ${sortBy === "frequency" ? "active" : ""}`}
+          onClick={() =>
+            setSortBy((prev) => (prev === "frequency" ? "relevance" : "frequency"))
+          }
+        >
+          高频使用
+        </button>
+        <button
+          type="button"
+          className={`chip ${showStats ? "active" : ""}`}
+          onClick={() => setShowStats((prev) => !prev)}
+        >
+          统计 ({usage ? usage.totalViews + usage.totalCopies : 0})
+        </button>
+        <span className="divider" />
         {TOOL_OPTIONS.map((t) => (
           <button
             key={t.id}
@@ -190,6 +251,46 @@ export const PanelWindow: React.FC = () => {
         ))}
       </div>
 
+      {showStats && usage && (
+        <section className="card" style={{ marginBottom: 8, padding: 10 }}>
+          <div className="entry-top" style={{ justifyContent: "space-between" }}>
+            <span className="muted">
+              应用内查看 {usage.totalViews} 次 · 复制 {usage.totalCopies} 次（{usage.metricScope}）
+            </span>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() =>
+                void clearUsageHistory()
+                  .then(() => {
+                    setCopyToast("已清除应用内查看与复制历史。");
+                    refreshUsage();
+                  })
+                  .catch((e) => setCopyToast(`清除失败：${String(e)}`))
+              }
+            >
+              清除历史
+            </button>
+          </div>
+          {usage.recentItems.length > 0 && (
+            <div className="muted" style={{ marginTop: 6 }}>
+              最近使用：
+              {usage.recentItems.slice(0, 4).map((r) => (
+                <button
+                  key={r.entryId}
+                  type="button"
+                  className="chip"
+                  style={{ marginLeft: 4 }}
+                  onClick={() => void openDetail(r.entryId)}
+                >
+                  {r.name} ({r.viewCount}查/{r.copyCount}复)
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {copyToast && <div className="toast">{copyToast}</div>}
       {errorMsg && <div className="error-box">{errorMsg}</div>}
 
@@ -199,13 +300,19 @@ export const PanelWindow: React.FC = () => {
         ) : items.length === 0 ? (
           <div className="empty-state">
             <p>未找到匹配的已授权扩展。</p>
-            {(tools.length > 0 || kinds.length > 0 || query.trim() !== "") && (
+            {(tools.length > 0 ||
+              kinds.length > 0 ||
+              favoritesOnly ||
+              sortBy !== "relevance" ||
+              query.trim() !== "") && (
               <button
                 type="button"
                 onClick={() => {
                   setQuery("");
                   setTools([]);
                   setKinds([]);
+                  setFavoritesOnly(false);
+                  setSortBy("relevance");
                 }}
               >
                 清空搜索与筛选
@@ -222,10 +329,31 @@ export const PanelWindow: React.FC = () => {
                 onClick={() => setSelectedIndex(idx)}
               >
                 <div className="entry-top">
+                  <button
+                    type="button"
+                    className={`chip ${item.isFavorite ? "active" : ""}`}
+                    aria-label={item.isFavorite ? "取消收藏" : "加入收藏"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void setFavorite(item.entryId, !item.isFavorite).catch(() => {});
+                    }}
+                  >
+                    {item.isFavorite ? "★" : "☆"}
+                  </button>
                   <strong>{item.name}</strong>
                   <span className="badge">{item.tool}</span>
                   <span className="badge">{item.kind}</span>
                   <span className="badge">{item.scope}</span>
+                  {item.userTags.map((ut) => (
+                    <span key={ut} className="badge">
+                      #{ut}
+                    </span>
+                  ))}
+                  {(item.viewCount > 0 || item.copyCount > 0) && (
+                    <span className="badge">
+                      查{item.viewCount}/复{item.copyCount}
+                    </span>
+                  )}
                   {item.freshness !== "fresh" && (
                     <span className="badge stale">已过期 ({item.freshness})</span>
                   )}

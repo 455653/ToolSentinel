@@ -89,6 +89,8 @@ fn a02_zero_secret_leak_in_sqlite_wal_fts_and_ipc() {
                 kinds: vec![],
                 scope_ids: vec![],
                 tags: vec![],
+                favorites_only: false,
+                sort_by: None,
                 cursor: None,
                 page_size: 50,
             })
@@ -179,6 +181,8 @@ fn ch05_cold_scan_1000_entries_10_roots_5_runs_under_8s() {
                 kinds: vec![],
                 scope_ids: vec![],
                 tags: vec![],
+                favorites_only: false,
+                sort_by: None,
                 cursor: None,
                 page_size: 20,
             })
@@ -289,6 +293,8 @@ fn ch05_hot_search_10000_entries_100_queries_p95_under_150ms() {
                 kinds: vec![],
                 scope_ids: vec![],
                 tags: vec![],
+                favorites_only: false,
+                sort_by: None,
                 cursor: None,
                 page_size: 20,
             })
@@ -372,6 +378,8 @@ fn dsh_global_root_auto_discovers_desktop_profile_and_skips_credentials() {
             kinds: vec!["skill".to_string()],
             scope_ids: vec![],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: None,
             page_size: 20,
         })
@@ -386,6 +394,8 @@ fn dsh_global_root_auto_discovers_desktop_profile_and_skips_credentials() {
             kinds: vec!["plugin".to_string()],
             scope_ids: vec![],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: None,
             page_size: 20,
         })

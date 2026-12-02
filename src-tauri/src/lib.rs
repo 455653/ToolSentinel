@@ -4,12 +4,15 @@ pub mod classify;
 pub mod desktop;
 pub mod experiments;
 pub mod guides;
+pub mod hotkey;
 pub mod model;
 pub mod roots;
 pub mod scan;
+pub mod skins;
+pub mod watcher;
 
 use crate::catalog::db::{
-    CatalogDb, EntryView, GuideView, SearchEntriesRequest, SearchEntriesResponse,
+    CatalogDb, EntryView, GuideView, SearchEntriesRequest, SearchEntriesResponse, UsageOverview,
 };
 use crate::desktop::{
     CopyActionResponse, DisplayMode, MonitorRect, SavedPetPosition, SystemClipboard, UiSettings,
@@ -19,10 +22,15 @@ use crate::desktop::{
 use crate::experiments::skill_scanner::{
     SkillScanExperimentResult, discover_skills_in_authorized_root,
 };
+use crate::hotkey::{HotkeyManager, HotkeyState, WindowsHotkeyBackend};
 use crate::model::{AuthorizedRoot, CatalogInfo, IpcError, RemoveRootResponse, RootRole};
 use crate::scan::{
     CancelScanResponse, ScanManager, ScanReport, StartScanRequest, StartScanResponse,
 };
+use crate::skins::{
+    ReducedMotionMode, SkinSettingsState, load_skin_settings, save_reduced_motion, save_skin_id,
+};
+use crate::watcher::{RootWatchStatus, WatchManager};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -35,6 +43,8 @@ use tauri::{
 pub struct AppState {
     pub catalog: Arc<CatalogDb>,
     pub scan_manager: Arc<ScanManager>,
+    pub hotkey_manager: Arc<HotkeyManager>,
+    pub watch_manager: Arc<WatchManager>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -62,16 +72,27 @@ pub fn authorize_command_for_window(command: &str, window_label: &str) -> Result
         "panel_only_probe" | "run_skill_scan_experiment" | "search_entries" => {
             window_label == "panel"
         }
-        "get_entry" | "get_guide" | "copy_action" => matches!(window_label, "panel" | "detail"),
-        "start_scan" | "cancel_scan" | "get_scan_report" => {
-            matches!(window_label, "panel" | "settings")
-        }
+        "get_entry" | "get_guide" | "copy_action" | "set_favorite" | "add_user_tag"
+        | "remove_user_tag" => matches!(window_label, "panel" | "detail"),
+        "start_scan"
+        | "cancel_scan"
+        | "get_scan_report"
+        | "get_usage_overview"
+        | "clear_usage_history" => matches!(window_label, "panel" | "settings"),
         "get_ui_settings" | "set_display_mode" => {
             matches!(window_label, "pet" | "panel" | "settings")
         }
-        "list_roots" | "pick_root" | "remove_root" | "get_catalog_info" => {
-            window_label == "settings"
-        }
+        "get_skin_settings" => matches!(window_label, "pet" | "settings"),
+        "list_roots"
+        | "pick_root"
+        | "remove_root"
+        | "get_catalog_info"
+        | "get_hotkey_state"
+        | "set_hotkey"
+        | "set_skin"
+        | "set_reduced_motion"
+        | "list_watch_statuses"
+        | "set_root_watch" => window_label == "settings",
         _ => false,
     };
 
@@ -107,6 +128,18 @@ pub fn allowed_commands_for_window(window_label: &str) -> Vec<String> {
         "copy_action",
         "get_ui_settings",
         "set_display_mode",
+        "set_favorite",
+        "add_user_tag",
+        "remove_user_tag",
+        "get_usage_overview",
+        "clear_usage_history",
+        "get_hotkey_state",
+        "set_hotkey",
+        "get_skin_settings",
+        "set_skin",
+        "set_reduced_motion",
+        "list_watch_statuses",
+        "set_root_watch",
     ];
     all.iter()
         .filter(|cmd| authorize_command_for_window(cmd, window_label).is_ok())
@@ -125,6 +158,17 @@ fn show_and_focus_window(app: &AppHandle, label: &str) -> Result<(), IpcError> {
     let _ = win.unminimize();
     win.show()
         .map_err(|e| IpcError::new("WINDOW_SHOW_FAILED", e.to_string(), true))?;
+    // Force Windows WebView2 compositor to commit a fresh frame for previously hidden windows.
+    if let Ok(size) = win.inner_size()
+        && size.width > 0
+        && size.height > 0
+    {
+        let _ = win.set_size(tauri::PhysicalSize::new(
+            size.width.saturating_add(1),
+            size.height,
+        ));
+        let _ = win.set_size(size);
+    }
     let _ = win.set_focus();
     Ok(())
 }
@@ -186,22 +230,32 @@ fn open_panel(app: AppHandle, window: WebviewWindow) -> Result<(), IpcError> {
 }
 
 #[tauri::command]
-fn open_detail(app: AppHandle, window: WebviewWindow, entry_id: String) -> Result<(), IpcError> {
+fn open_detail(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    entry_id: String,
+) -> Result<(), IpcError> {
     authorize_command_for_window("open_detail", window.label())?;
     // Strictly validate entryId is a decimal integer (never accept arbitrary paths or URLs).
-    let _: i64 = entry_id.parse().map_err(|_| {
+    let parsed_id: i64 = entry_id.parse().map_err(|_| {
         IpcError::new(
             "INVALID_ARGUMENT",
             "entryId must be a valid decimal integer string.",
             false,
         )
     })?;
+    // Record in-app view usage event.
+    let _ = state.catalog.record_usage_event(parsed_id, "view");
     show_and_focus_window(&app, "detail")?;
     let _ = app.emit_to(
         "detail",
         "detail_select_entry",
         serde_json::json!({ "entryId": entry_id }),
     );
+    for label in ["panel", "settings"] {
+        let _ = app.emit_to(label, "usage_changed", ());
+    }
     Ok(())
 }
 
@@ -287,6 +341,8 @@ fn remove_root(
             false,
         )
     })?;
+    // Phase 2: stop file watcher and clear pending debounce state BEFORE revoking in SQLite!
+    state.watch_manager.stop_and_clear_root(parsed_id);
     let res = state
         .catalog
         .remove_root(parsed_id)
@@ -389,6 +445,7 @@ fn get_guide(
 
 #[tauri::command]
 fn copy_action(
+    app: AppHandle,
     window: WebviewWindow,
     state: State<'_, AppState>,
     action_id: String,
@@ -409,7 +466,11 @@ fn copy_action(
             false,
         )
     })?;
-    execute_copy_action(&state.catalog, &SystemClipboard, aid, rev)
+    let resp = execute_copy_action(&state.catalog, &SystemClipboard, aid, rev)?;
+    for label in ["panel", "detail", "settings"] {
+        let _ = app.emit_to(label, "usage_changed", ());
+    }
+    Ok(resp)
 }
 
 #[tauri::command]
@@ -438,6 +499,180 @@ fn set_display_mode(
         );
     }
     Ok(saved)
+}
+
+#[tauri::command]
+fn set_favorite(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    entry_id: String,
+    favorite: bool,
+) -> Result<bool, IpcError> {
+    authorize_command_for_window("set_favorite", window.label())?;
+    let id: i64 = entry_id
+        .parse()
+        .map_err(|_| IpcError::new("INVALID_ARGUMENT", "entryId must be integer string.", false))?;
+    let (saved, rev) = state
+        .catalog
+        .set_favorite(id, favorite)
+        .map_err(|e| IpcError::new(e.code, e.message, e.retryable))?;
+    emit_catalog_changed(&app, &rev);
+    Ok(saved)
+}
+
+#[tauri::command]
+fn add_user_tag(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    entry_id: String,
+    tag: String,
+) -> Result<Vec<String>, IpcError> {
+    authorize_command_for_window("add_user_tag", window.label())?;
+    let id: i64 = entry_id
+        .parse()
+        .map_err(|_| IpcError::new("INVALID_ARGUMENT", "entryId must be integer string.", false))?;
+    let (tags, rev) = state
+        .catalog
+        .add_user_tag(id, &tag)
+        .map_err(|e| IpcError::new(e.code, e.message, e.retryable))?;
+    emit_catalog_changed(&app, &rev);
+    Ok(tags)
+}
+
+#[tauri::command]
+fn remove_user_tag(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    entry_id: String,
+    tag: String,
+) -> Result<Vec<String>, IpcError> {
+    authorize_command_for_window("remove_user_tag", window.label())?;
+    let id: i64 = entry_id
+        .parse()
+        .map_err(|_| IpcError::new("INVALID_ARGUMENT", "entryId must be integer string.", false))?;
+    let (tags, rev) = state
+        .catalog
+        .remove_user_tag(id, &tag)
+        .map_err(|e| IpcError::new(e.code, e.message, e.retryable))?;
+    emit_catalog_changed(&app, &rev);
+    Ok(tags)
+}
+
+#[tauri::command]
+fn get_usage_overview(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    limit: Option<usize>,
+) -> Result<UsageOverview, IpcError> {
+    authorize_command_for_window("get_usage_overview", window.label())?;
+    state
+        .catalog
+        .get_usage_overview(limit.unwrap_or(10))
+        .map_err(|e| IpcError::new(e.code, e.message, e.retryable))
+}
+
+#[tauri::command]
+fn clear_usage_history(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<String, IpcError> {
+    authorize_command_for_window("clear_usage_history", window.label())?;
+    let rev = state
+        .catalog
+        .clear_usage_history()
+        .map_err(|e| IpcError::new(e.code, e.message, e.retryable))?;
+    emit_catalog_changed(&app, &rev);
+    for label in ["panel", "detail", "settings"] {
+        let _ = app.emit_to(label, "usage_changed", ());
+    }
+    Ok(rev)
+}
+
+#[tauri::command]
+fn get_hotkey_state(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<HotkeyState, IpcError> {
+    authorize_command_for_window("get_hotkey_state", window.label())?;
+    Ok(state.hotkey_manager.get_state())
+}
+
+#[tauri::command]
+fn set_hotkey(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    enabled: bool,
+    shortcut: String,
+) -> Result<HotkeyState, IpcError> {
+    authorize_command_for_window("set_hotkey", window.label())?;
+    state.hotkey_manager.update_hotkey(enabled, shortcut)
+}
+
+#[tauri::command]
+fn get_skin_settings(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<SkinSettingsState, IpcError> {
+    authorize_command_for_window("get_skin_settings", window.label())?;
+    load_skin_settings(&state.catalog)
+}
+
+#[tauri::command]
+fn set_skin(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    skin_id: String,
+) -> Result<SkinSettingsState, IpcError> {
+    authorize_command_for_window("set_skin", window.label())?;
+    let updated = save_skin_id(&state.catalog, &skin_id)?;
+    for label in ["pet", "settings"] {
+        let _ = app.emit_to(label, "ui_skin_changed", &updated);
+    }
+    Ok(updated)
+}
+
+#[tauri::command]
+fn set_reduced_motion(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    mode: ReducedMotionMode,
+) -> Result<SkinSettingsState, IpcError> {
+    authorize_command_for_window("set_reduced_motion", window.label())?;
+    let updated = save_reduced_motion(&state.catalog, mode)?;
+    for label in ["pet", "settings"] {
+        let _ = app.emit_to(label, "ui_skin_changed", &updated);
+    }
+    Ok(updated)
+}
+
+#[tauri::command]
+fn list_watch_statuses(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<Vec<RootWatchStatus>, IpcError> {
+    authorize_command_for_window("list_watch_statuses", window.label())?;
+    state.watch_manager.list_watch_statuses()
+}
+
+#[tauri::command]
+fn set_root_watch(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    root_id: String,
+    enabled: bool,
+    debounce_ms: Option<u64>,
+) -> Result<RootWatchStatus, IpcError> {
+    authorize_command_for_window("set_root_watch", window.label())?;
+    let id: i64 = root_id
+        .parse()
+        .map_err(|_| IpcError::new("INVALID_ARGUMENT", "rootId must be integer string.", false))?;
+    state.watch_manager.set_root_watch(id, enabled, debounce_ms)
 }
 
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
@@ -534,6 +769,29 @@ pub fn run() {
             );
             let scan_manager = Arc::new(ScanManager::new(Arc::clone(&catalog)));
 
+            // Phase 2: Global hotkey manager (opens & focuses panel; tray stays available on conflict).
+            let app_for_hotkey = app.handle().clone();
+            let hotkey_manager = Arc::new(HotkeyManager::new(
+                Arc::clone(&catalog),
+                Arc::new(WindowsHotkeyBackend),
+                Arc::new(move || {
+                    if show_and_focus_window(&app_for_hotkey, "panel").is_ok() {
+                        let _ = app_for_hotkey.emit_to("panel", "panel_focus_search", ());
+                    }
+                }),
+            ));
+
+            // Phase 2: Per-root debounced file watcher manager (restores enabled roots from DB).
+            let app_for_watch = app.handle().clone();
+            let watch_manager = Arc::new(WatchManager::new(
+                Arc::clone(&catalog),
+                Arc::clone(&scan_manager),
+                Arc::new(move |rev| {
+                    emit_catalog_changed(&app_for_watch, &rev);
+                }),
+            ));
+            watch_manager.restore_from_db();
+
             // Restore pet position safely inside currently connected monitors.
             if let Some(pet) = app.get_webview_window("pet") {
                 let saved_pos = load_ui_settings(&catalog).ok().and_then(|s| s.pet_position);
@@ -566,6 +824,8 @@ pub fn run() {
             app.manage(AppState {
                 catalog,
                 scan_manager,
+                hotkey_manager,
+                watch_manager,
             });
 
             setup_tray(app)?;
@@ -604,7 +864,19 @@ pub fn run() {
             get_guide,
             copy_action,
             get_ui_settings,
-            set_display_mode
+            set_display_mode,
+            set_favorite,
+            add_user_tag,
+            remove_user_tag,
+            get_usage_overview,
+            clear_usage_history,
+            get_hotkey_state,
+            set_hotkey,
+            get_skin_settings,
+            set_skin,
+            set_reduced_motion,
+            list_watch_statuses,
+            set_root_watch
         ])
         .run(tauri::generate_context!())
         .expect("error while running ToolSentinel application");

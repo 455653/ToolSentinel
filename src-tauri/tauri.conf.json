@@ -29,7 +29,8 @@
         "width": 520,
         "height": 580,
         "resizable": true,
-        "visible": false
+        "visible": false,
+        "backgroundColor": "#0f172a"
       },
       {
         "label": "detail",
@@ -37,7 +38,8 @@
         "width": 640,
         "height": 560,
         "resizable": true,
-        "visible": false
+        "visible": false,
+        "backgroundColor": "#0f172a"
       },
       {
         "label": "settings",
@@ -45,7 +47,8 @@
         "width": 560,
         "height": 480,
         "resizable": true,
-        "visible": false
+        "visible": false,
+        "backgroundColor": "#0f172a"
       }
     ],
     "security": {

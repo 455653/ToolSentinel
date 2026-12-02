@@ -20,6 +20,18 @@ fn main() {
             "copy_action",
             "get_ui_settings",
             "set_display_mode",
+            "set_favorite",
+            "add_user_tag",
+            "remove_user_tag",
+            "get_usage_overview",
+            "clear_usage_history",
+            "get_hotkey_state",
+            "set_hotkey",
+            "get_skin_settings",
+            "set_skin",
+            "set_reduced_motion",
+            "list_watch_statuses",
+            "set_root_watch",
         ]),
     ))
     .expect("failed to run tauri-build");

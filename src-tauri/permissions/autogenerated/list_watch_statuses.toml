@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-watch-statuses"
+description = "Enables the list_watch_statuses command without any pre-configured scope."
+commands.allow = ["list_watch_statuses"]
+
+[[permission]]
+identifier = "deny-list-watch-statuses"
+description = "Denies the list_watch_statuses command without any pre-configured scope."
+commands.deny = ["list_watch_statuses"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-skin-settings"
+description = "Enables the get_skin_settings command without any pre-configured scope."
+commands.allow = ["get_skin_settings"]
+
+[[permission]]
+identifier = "deny-get-skin-settings"
+description = "Denies the get_skin_settings command without any pre-configured scope."
+commands.deny = ["get_skin_settings"]

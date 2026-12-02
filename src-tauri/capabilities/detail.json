@@ -8,6 +8,9 @@
     "allow-get-window-identity",
     "allow-get-entry",
     "allow-get-guide",
-    "allow-copy-action"
+    "allow-copy-action",
+    "allow-set-favorite",
+    "allow-add-user-tag",
+    "allow-remove-user-tag"
   ]
 }

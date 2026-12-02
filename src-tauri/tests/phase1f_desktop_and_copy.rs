@@ -118,6 +118,8 @@ fn t11_t12_walkthrough_codex_dsh_claude_copy_revoke_and_ui_preferences() {
             kinds: vec![],
             scope_ids: vec![],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: None,
             page_size: 20,
         })
@@ -205,6 +207,8 @@ fn t11_t12_walkthrough_codex_dsh_claude_copy_revoke_and_ui_preferences() {
             kinds: vec![],
             scope_ids: vec![],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: None,
             page_size: 20,
         })

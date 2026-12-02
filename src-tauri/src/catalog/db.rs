@@ -15,8 +15,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
-pub const CURRENT_SCHEMA_VERSION: i32 = 1;
+pub const CURRENT_SCHEMA_VERSION: i32 = 2;
 const MIGRATION_0001_SQL: &str = include_str!("../../migrations/0001_catalog.sql");
+const MIGRATION_0002_SQL: &str = include_str!("../../migrations/0002_phase2_personal.sql");
+pub const USAGE_METRIC_SCOPE: &str =
+    "仅统计 ToolSentinel 应用内的详情查看与动作复制次数，不统计外部终端或宿主运行时调用。";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogError {
@@ -143,7 +146,7 @@ pub struct IntegrityReport {
     pub integrity_messages: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchEntriesRequest {
     #[serde(default)]
@@ -156,6 +159,10 @@ pub struct SearchEntriesRequest {
     pub scope_ids: Vec<String>,
     #[serde(default)]
     pub tags: Vec<String>,
+    #[serde(default)]
+    pub favorites_only: bool,
+    #[serde(default)]
+    pub sort_by: Option<String>,
     #[serde(default)]
     pub cursor: Option<String>,
     #[serde(default = "default_page_size")]
@@ -180,6 +187,10 @@ pub struct SearchEntryItem {
     pub locator: String,
     pub freshness: String,
     pub tags: Vec<String>,
+    pub user_tags: Vec<String>,
+    pub is_favorite: bool,
+    pub view_count: u64,
+    pub copy_count: u64,
     pub match_reason: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub primary_action: Option<ActionView>,
@@ -248,10 +259,51 @@ pub struct EntryView {
     pub presence: String,
     pub enabled: String,
     pub freshness: String,
+    pub is_favorite: bool,
+    pub user_tags: Vec<String>,
+    pub view_count: u64,
+    pub copy_count: u64,
     pub tags: Vec<TagView>,
     pub evidence: Vec<EvidenceView>,
     pub actions: Vec<ActionView>,
     pub revision: String,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageStatsItem {
+    pub entry_id: String,
+    pub tool: String,
+    pub kind: String,
+    pub scope: String,
+    pub name: String,
+    pub summary: String,
+    pub is_favorite: bool,
+    pub user_tags: Vec<String>,
+    pub view_count: u64,
+    pub copy_count: u64,
+    pub total_count: u64,
+    pub last_event_type: String,
+    pub last_occurred_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageOverview {
+    pub metric_scope: String,
+    pub total_views: u64,
+    pub total_copies: u64,
+    pub recent_items: Vec<UsageStatsItem>,
+    pub frequent_items: Vec<UsageStatsItem>,
+    pub revision: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RootWatchSetting {
+    pub root_id: String,
+    pub enabled: bool,
+    pub debounce_ms: u64,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -326,6 +378,23 @@ impl CatalogDb {
 
         if current_ver == 0 {
             conn.execute_batch(MIGRATION_0001_SQL)?;
+            conn.execute_batch(MIGRATION_0002_SQL)?;
+        } else if current_ver == 1 {
+            // Consistent pre-migration backup before upgrading MVP v1 -> Phase 2 v2.
+            fs::create_dir_all(&backup_dir).map_err(|e| {
+                CatalogError::new(
+                    "IO_ERROR",
+                    format!("Failed to create pre-migration backup directory: {e}"),
+                    false,
+                )
+            })?;
+            let pre_mig_path = backup_dir.join("pre-migration-v1-to-v2.sqlite3");
+            {
+                let mut dst = Connection::open(&pre_mig_path)?;
+                let bkp = backup::Backup::new(&conn, &mut dst)?;
+                bkp.run_to_completion(64, Duration::from_millis(5), None)?;
+            }
+            conn.execute_batch(MIGRATION_0002_SQL)?;
         }
 
         Ok(Self {
@@ -849,7 +918,29 @@ impl CatalogDb {
                 )?;
             }
 
-            // Sync FTS5 row (`rowid = entries.id`).
+            // Sync FTS5 row (`rowid = entries.id`), preserving any personal user_tags in alias_tags.
+            let mut ut_stmt =
+                tx.prepare("SELECT tag FROM user_tags WHERE entry_id = ?1 ORDER BY tag ASC")?;
+            let user_tags: Vec<String> = ut_stmt
+                .query_map(params![entry_id], |r| r.get(0))?
+                .collect::<Result<Vec<_>, _>>()?;
+            drop(ut_stmt);
+
+            let combined_alias_tags = if user_tags.is_empty() {
+                entry.alias_tags.clone()
+            } else {
+                let ut_joined = user_tags
+                    .iter()
+                    .map(|t| t.to_lowercase())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                if entry.alias_tags.is_empty() {
+                    ut_joined
+                } else {
+                    format!("{} {}", entry.alias_tags, ut_joined)
+                }
+            };
+
             tx.execute("DELETE FROM entry_fts WHERE rowid = ?1", params![entry_id])?;
             tx.execute(
                 "INSERT INTO entry_fts (rowid, name_norm, alias_tags, summary_norm)
@@ -857,7 +948,7 @@ impl CatalogDb {
                 params![
                     entry_id,
                     entry.name_norm,
-                    entry.alias_tags,
+                    combined_alias_tags,
                     entry.summary.to_lowercase()
                 ],
             )?;
@@ -1169,8 +1260,15 @@ impl CatalogDb {
         let tag_filter_ids: Option<HashSet<i64>> = if !req.tags.is_empty() {
             let mut set = HashSet::new();
             let mut t_stmt = conn.prepare("SELECT entry_id FROM entry_tags WHERE tag = ?1")?;
+            let mut u_stmt = conn.prepare("SELECT entry_id FROM user_tags WHERE tag = ?1")?;
             for tag in &req.tags {
                 for id in t_stmt
+                    .query_map(params![tag], |r| r.get::<_, i64>(0))?
+                    .flatten()
+                {
+                    set.insert(id);
+                }
+                for id in u_stmt
                     .query_map(params![tag], |r| r.get::<_, i64>(0))?
                     .flatten()
                 {
@@ -1181,6 +1279,43 @@ impl CatalogDb {
         } else {
             None
         };
+
+        let favorite_filter_ids: Option<HashSet<i64>> = if req.favorites_only {
+            let mut f_stmt = conn.prepare("SELECT entry_id FROM entry_favorites")?;
+            let set: HashSet<i64> = f_stmt
+                .query_map([], |r| r.get::<_, i64>(0))?
+                .flatten()
+                .collect();
+            Some(set)
+        } else {
+            None
+        };
+
+        let sort_mode = req.sort_by.as_deref().unwrap_or("relevance");
+        let usage_sort_map: HashMap<i64, (u64, String)> =
+            if sort_mode == "recent" || sort_mode == "frequency" {
+                let mut u_stmt = conn.prepare(
+                    "SELECT entry_id, COUNT(*), MAX(occurred_at)
+                     FROM usage_events
+                     GROUP BY entry_id",
+                )?;
+                let mut map = HashMap::new();
+                for row in u_stmt
+                    .query_map([], |r| {
+                        Ok((
+                            r.get::<_, i64>(0)?,
+                            r.get::<_, i64>(1)? as u64,
+                            r.get::<_, String>(2)?,
+                        ))
+                    })?
+                    .flatten()
+                {
+                    map.insert(row.0, (row.1, row.2));
+                }
+                map
+            } else {
+                HashMap::new()
+            };
 
         // Rank lightweight tuples first; hydrate tags & primary_action ONLY for the final page!
         #[allow(clippy::type_complexity)]
@@ -1231,6 +1366,11 @@ impl CatalogDb {
             {
                 continue;
             }
+            if let Some(favs) = &favorite_filter_ids
+                && !favs.contains(&entry_id)
+            {
+                continue;
+            }
 
             let (tier, match_reason) = if q_needle.is_empty() {
                 (3u8, "全部已授权条目".to_string())
@@ -1261,15 +1401,49 @@ impl CatalogDb {
             ));
         }
 
-        // Stable sort: tier ASC -> name_norm ASC -> entry_id ASC.
-        ranked.sort_by(|a, b| {
-            a.0.cmp(&b.0)
-                .then_with(|| a.1.cmp(&b.1))
-                .then_with(|| a.2.cmp(&b.2))
-        });
+        // Stable sort according to requested mode.
+        match sort_mode {
+            "recent" => {
+                ranked.sort_by(|a, b| {
+                    let la = usage_sort_map.get(&a.2).map(|v| v.1.as_str()).unwrap_or("");
+                    let lb = usage_sort_map.get(&b.2).map(|v| v.1.as_str()).unwrap_or("");
+                    lb.cmp(la)
+                        .then_with(|| a.0.cmp(&b.0))
+                        .then_with(|| a.1.cmp(&b.1))
+                        .then_with(|| a.2.cmp(&b.2))
+                });
+            }
+            "frequency" => {
+                ranked.sort_by(|a, b| {
+                    let ca = usage_sort_map.get(&a.2).map(|v| v.0).unwrap_or(0);
+                    let cb = usage_sort_map.get(&b.2).map(|v| v.0).unwrap_or(0);
+                    cb.cmp(&ca)
+                        .then_with(|| a.0.cmp(&b.0))
+                        .then_with(|| a.1.cmp(&b.1))
+                        .then_with(|| a.2.cmp(&b.2))
+                });
+            }
+            _ => {
+                ranked.sort_by(|a, b| {
+                    a.0.cmp(&b.0)
+                        .then_with(|| a.1.cmp(&b.1))
+                        .then_with(|| a.2.cmp(&b.2))
+                });
+            }
+        }
 
         let total = ranked.len();
         let mut tag_stmt = conn.prepare("SELECT tag FROM entry_tags WHERE entry_id = ?1")?;
+        let mut user_tag_stmt =
+            conn.prepare("SELECT tag FROM user_tags WHERE entry_id = ?1 ORDER BY tag ASC")?;
+        let mut fav_stmt =
+            conn.prepare("SELECT 1 FROM entry_favorites WHERE entry_id = ?1 LIMIT 1")?;
+        let mut usage_stmt = conn.prepare(
+            "SELECT
+                SUM(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END),
+                SUM(CASE WHEN event_type = 'copy' THEN 1 ELSE 0 END)
+             FROM usage_events WHERE entry_id = ?1",
+        )?;
         let mut act_stmt = conn.prepare(
             "SELECT id, kind, surface, text, rule_ref, copyable
              FROM actions WHERE entry_id = ?1 ORDER BY copyable DESC, id ASC LIMIT 1",
@@ -1295,6 +1469,19 @@ impl CatalogDb {
             let entry_tags: Vec<String> = tag_stmt
                 .query_map(params![entry_id], |r| r.get(0))?
                 .collect::<Result<Vec<_>, _>>()?;
+            let user_tags: Vec<String> = user_tag_stmt
+                .query_map(params![entry_id], |r| r.get(0))?
+                .collect::<Result<Vec<_>, _>>()?;
+            let is_favorite = fav_stmt
+                .query_row(params![entry_id], |_| Ok(true))
+                .optional()?
+                .unwrap_or(false);
+            let (view_count, copy_count): (u64, u64) =
+                usage_stmt.query_row(params![entry_id], |r| {
+                    let v: Option<i64> = r.get(0)?;
+                    let c: Option<i64> = r.get(1)?;
+                    Ok((v.unwrap_or(0) as u64, c.unwrap_or(0) as u64))
+                })?;
             let primary_action = act_stmt
                 .query_row(params![entry_id], |r| {
                     let aid: i64 = r.get(0)?;
@@ -1322,6 +1509,10 @@ impl CatalogDb {
                 locator,
                 freshness,
                 tags: entry_tags,
+                user_tags,
+                is_favorite,
+                view_count,
+                copy_count,
                 match_reason,
                 primary_action,
             });
@@ -1431,6 +1622,34 @@ impl CatalogDb {
             })?
             .collect::<Result<Vec<_>, _>>()?;
 
+        let mut user_tag_stmt =
+            conn.prepare("SELECT tag FROM user_tags WHERE entry_id = ?1 ORDER BY tag ASC")?;
+        let user_tags = user_tag_stmt
+            .query_map(params![entry_id], |r| r.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+
+        let is_favorite = conn
+            .query_row(
+                "SELECT 1 FROM entry_favorites WHERE entry_id = ?1 LIMIT 1",
+                params![entry_id],
+                |_| Ok(true),
+            )
+            .optional()?
+            .unwrap_or(false);
+
+        let (view_count, copy_count): (u64, u64) = conn.query_row(
+            "SELECT
+                SUM(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END),
+                SUM(CASE WHEN event_type = 'copy' THEN 1 ELSE 0 END)
+             FROM usage_events WHERE entry_id = ?1",
+            params![entry_id],
+            |r| {
+                let v: Option<i64> = r.get(0)?;
+                let c: Option<i64> = r.get(1)?;
+                Ok((v.unwrap_or(0) as u64, c.unwrap_or(0) as u64))
+            },
+        )?;
+
         Ok(EntryView {
             entry_id: row.0.to_string(),
             source_id: row.1.to_string(),
@@ -1446,10 +1665,368 @@ impl CatalogDb {
             presence: row.11,
             enabled: row.12,
             freshness: row.13,
+            is_favorite,
+            user_tags,
+            view_count,
+            copy_count,
             tags,
             evidence,
             actions,
             revision: revision.to_string(),
+        })
+    }
+
+    pub fn set_favorite(
+        &self,
+        entry_id: i64,
+        favorite: bool,
+    ) -> Result<(bool, String), CatalogError> {
+        let mut conn = self.lock_conn()?;
+        let tx = conn.transaction()?;
+        let exists: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM entries WHERE id = ?1",
+                params![entry_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if exists.is_none() {
+            return Err(CatalogError::new(
+                "ENTRY_NOT_FOUND",
+                format!("Entry {entry_id} does not exist or its root was revoked."),
+                false,
+            ));
+        }
+
+        if favorite {
+            let now = utc_now_sortable();
+            tx.execute(
+                "INSERT INTO entry_favorites (entry_id, created_at) VALUES (?1, ?2)
+                 ON CONFLICT(entry_id) DO NOTHING",
+                params![entry_id, now],
+            )?;
+        } else {
+            tx.execute(
+                "DELETE FROM entry_favorites WHERE entry_id = ?1",
+                params![entry_id],
+            )?;
+        }
+        let rev = bump_revision(&tx)?;
+        tx.commit()?;
+        Ok((favorite, rev.to_string()))
+    }
+
+    pub fn add_user_tag(
+        &self,
+        entry_id: i64,
+        raw_tag: &str,
+    ) -> Result<(Vec<String>, String), CatalogError> {
+        let tag = raw_tag.trim();
+        if tag.is_empty() || tag.chars().count() > 32 || tag.chars().any(|c| c.is_control()) {
+            return Err(CatalogError::new(
+                "INVALID_ARGUMENT",
+                "个人标签长度需为 1-32 个可见字符，且不得包含控制字符。",
+                false,
+            ));
+        }
+
+        let mut conn = self.lock_conn()?;
+        let tx = conn.transaction()?;
+        let exists: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM entries WHERE id = ?1",
+                params![entry_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if exists.is_none() {
+            return Err(CatalogError::new(
+                "ENTRY_NOT_FOUND",
+                format!("Entry {entry_id} does not exist or its root was revoked."),
+                false,
+            ));
+        }
+
+        let now = utc_now_sortable();
+        tx.execute(
+            "INSERT INTO user_tags (entry_id, tag, created_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(entry_id, tag) DO NOTHING",
+            params![entry_id, tag, now],
+        )?;
+        sync_entry_fts_with_user_tags(&tx, entry_id, None)?;
+
+        let mut stmt =
+            tx.prepare("SELECT tag FROM user_tags WHERE entry_id = ?1 ORDER BY tag ASC")?;
+        let tags = stmt
+            .query_map(params![entry_id], |r| r.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+        drop(stmt);
+
+        let rev = bump_revision(&tx)?;
+        tx.commit()?;
+        Ok((tags, rev.to_string()))
+    }
+
+    pub fn remove_user_tag(
+        &self,
+        entry_id: i64,
+        raw_tag: &str,
+    ) -> Result<(Vec<String>, String), CatalogError> {
+        let tag = raw_tag.trim();
+        let mut conn = self.lock_conn()?;
+        let tx = conn.transaction()?;
+        let exists: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM entries WHERE id = ?1",
+                params![entry_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if exists.is_none() {
+            return Err(CatalogError::new(
+                "ENTRY_NOT_FOUND",
+                format!("Entry {entry_id} does not exist or its root was revoked."),
+                false,
+            ));
+        }
+
+        tx.execute(
+            "DELETE FROM user_tags WHERE entry_id = ?1 AND tag = ?2",
+            params![entry_id, tag],
+        )?;
+        sync_entry_fts_with_user_tags(&tx, entry_id, Some(tag))?;
+
+        let mut stmt =
+            tx.prepare("SELECT tag FROM user_tags WHERE entry_id = ?1 ORDER BY tag ASC")?;
+        let tags = stmt
+            .query_map(params![entry_id], |r| r.get(0))?
+            .collect::<Result<Vec<String>, _>>()?;
+        drop(stmt);
+
+        let rev = bump_revision(&tx)?;
+        tx.commit()?;
+        Ok((tags, rev.to_string()))
+    }
+
+    pub fn record_usage_event(
+        &self,
+        entry_id: i64,
+        event_type: &str,
+    ) -> Result<String, CatalogError> {
+        if event_type != "view" && event_type != "copy" {
+            return Err(CatalogError::new(
+                "INVALID_ARGUMENT",
+                "eventType must be 'view' or 'copy'.",
+                false,
+            ));
+        }
+
+        let mut conn = self.lock_conn()?;
+        let tx = conn.transaction()?;
+        let exists: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM entries WHERE id = ?1",
+                params![entry_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if exists.is_none() {
+            return Err(CatalogError::new(
+                "ENTRY_NOT_FOUND",
+                format!("Entry {entry_id} does not exist or its root was revoked."),
+                false,
+            ));
+        }
+
+        let now = utc_now_sortable();
+        tx.execute(
+            "INSERT INTO usage_events (entry_id, event_type, occurred_at) VALUES (?1, ?2, ?3)",
+            params![entry_id, event_type, now],
+        )?;
+        let rev: i64 = tx.query_row(
+            "SELECT revision FROM catalog_state WHERE singleton = 1",
+            [],
+            |r| r.get(0),
+        )?;
+        tx.commit()?;
+        Ok(rev.to_string())
+    }
+
+    pub fn get_usage_overview(&self, limit: usize) -> Result<UsageOverview, CatalogError> {
+        let cap = limit.clamp(1, 50) as i64;
+        let conn = self.lock_conn()?;
+        let revision: i64 = conn.query_row(
+            "SELECT revision FROM catalog_state WHERE singleton = 1",
+            [],
+            |r| r.get(0),
+        )?;
+        let (total_views, total_copies): (u64, u64) = conn.query_row(
+            "SELECT
+                SUM(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END),
+                SUM(CASE WHEN event_type = 'copy' THEN 1 ELSE 0 END)
+             FROM usage_events",
+            [],
+            |r| {
+                let v: Option<i64> = r.get(0)?;
+                let c: Option<i64> = r.get(1)?;
+                Ok((v.unwrap_or(0) as u64, c.unwrap_or(0) as u64))
+            },
+        )?;
+
+        let fetch_ranked = |order_clause: &str| -> Result<Vec<UsageStatsItem>, CatalogError> {
+            let sql = format!(
+                "SELECT
+                    e.id, s.tool, e.kind, s.scope, e.name, e.summary,
+                    EXISTS(SELECT 1 FROM entry_favorites f WHERE f.entry_id = e.id),
+                    SUM(CASE WHEN u.event_type = 'view' THEN 1 ELSE 0 END) AS view_cnt,
+                    SUM(CASE WHEN u.event_type = 'copy' THEN 1 ELSE 0 END) AS copy_cnt,
+                    COUNT(*) AS total_cnt,
+                    (SELECT u2.event_type FROM usage_events u2 WHERE u2.entry_id = e.id ORDER BY u2.occurred_at DESC, u2.id DESC LIMIT 1) AS last_type,
+                    MAX(u.occurred_at) AS last_at,
+                    MAX(u.id) AS last_id
+                 FROM usage_events u
+                 JOIN entries e ON e.id = u.entry_id
+                 JOIN sources s ON s.id = e.source_id
+                 GROUP BY e.id
+                 ORDER BY {order_clause}
+                 LIMIT ?1"
+            );
+            let mut stmt = conn.prepare(&sql)?;
+            let mut ut_stmt =
+                conn.prepare("SELECT tag FROM user_tags WHERE entry_id = ?1 ORDER BY tag ASC")?;
+            let rows = stmt.query_map(params![cap], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                    r.get::<_, String>(5)?,
+                    r.get::<_, i64>(6)? != 0,
+                    r.get::<_, i64>(7)? as u64,
+                    r.get::<_, i64>(8)? as u64,
+                    r.get::<_, i64>(9)? as u64,
+                    r.get::<_, String>(10)?,
+                    r.get::<_, String>(11)?,
+                ))
+            })?;
+            let mut items = Vec::new();
+            for row in rows {
+                let (
+                    entry_id,
+                    tool,
+                    kind,
+                    scope,
+                    name,
+                    summary,
+                    is_favorite,
+                    view_count,
+                    copy_count,
+                    total_count,
+                    last_event_type,
+                    last_occurred_at,
+                ) = row?;
+                let user_tags = ut_stmt
+                    .query_map(params![entry_id], |r| r.get(0))?
+                    .collect::<Result<Vec<String>, _>>()?;
+                items.push(UsageStatsItem {
+                    entry_id: entry_id.to_string(),
+                    tool,
+                    kind,
+                    scope,
+                    name,
+                    summary,
+                    is_favorite,
+                    user_tags,
+                    view_count,
+                    copy_count,
+                    total_count,
+                    last_event_type,
+                    last_occurred_at,
+                });
+            }
+            Ok(items)
+        };
+
+        let recent_items = fetch_ranked("last_at DESC, last_id DESC")?;
+        let frequent_items = fetch_ranked("total_cnt DESC, last_at DESC, last_id DESC")?;
+
+        Ok(UsageOverview {
+            metric_scope: USAGE_METRIC_SCOPE.to_string(),
+            total_views,
+            total_copies,
+            recent_items,
+            frequent_items,
+            revision: revision.to_string(),
+        })
+    }
+
+    pub fn clear_usage_history(&self) -> Result<String, CatalogError> {
+        let mut conn = self.lock_conn()?;
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM usage_events", [])?;
+        let rev = bump_revision(&tx)?;
+        tx.commit()?;
+        Ok(rev.to_string())
+    }
+
+    pub fn get_root_watch_settings(&self) -> Result<Vec<RootWatchSetting>, CatalogError> {
+        let conn = self.lock_conn()?;
+        let mut stmt = conn.prepare(
+            "SELECT r.id, COALESCE(w.enabled, 0), COALESCE(w.debounce_ms, 500)
+             FROM roots r
+             LEFT JOIN root_watch_settings w ON w.root_id = r.id
+             ORDER BY r.id ASC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            let id: i64 = r.get(0)?;
+            let enabled: i64 = r.get(1)?;
+            let debounce_ms: i64 = r.get(2)?;
+            Ok(RootWatchSetting {
+                root_id: id.to_string(),
+                enabled: enabled != 0,
+                debounce_ms: debounce_ms.max(100) as u64,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(CatalogError::from)
+    }
+
+    pub fn set_root_watch_setting(
+        &self,
+        root_id: i64,
+        enabled: bool,
+        debounce_ms: u64,
+    ) -> Result<RootWatchSetting, CatalogError> {
+        let clamped = debounce_ms.clamp(100, 10_000);
+        let mut conn = self.lock_conn()?;
+        let tx = conn.transaction()?;
+        let exists: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM roots WHERE id = ?1",
+                params![root_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if exists.is_none() {
+            return Err(CatalogError::new(
+                "ROOT_NOT_FOUND",
+                format!("Authorized root {root_id} does not exist."),
+                false,
+            ));
+        }
+        tx.execute(
+            "INSERT INTO root_watch_settings (root_id, enabled, debounce_ms)
+             VALUES (?1, ?2, ?3)
+             ON CONFLICT(root_id) DO UPDATE
+               SET enabled = excluded.enabled, debounce_ms = excluded.debounce_ms",
+            params![root_id, if enabled { 1 } else { 0 }, clamped as i64],
+        )?;
+        tx.commit()?;
+        Ok(RootWatchSetting {
+            root_id: root_id.to_string(),
+            enabled,
+            debounce_ms: clamped,
         })
     }
 
@@ -1825,6 +2402,92 @@ impl CatalogDb {
         }
         Ok(purged)
     }
+}
+
+fn utc_now_sortable() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let dur = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    format!("epoch:{:012}.{:09}Z", dur.as_secs(), dur.subsec_nanos())
+}
+
+fn sync_entry_fts_with_user_tags(
+    tx: &Transaction<'_>,
+    entry_id: i64,
+    removed_tag: Option<&str>,
+) -> Result<(), CatalogError> {
+    let row: Option<(String, String)> = tx
+        .query_row(
+            "SELECT name_norm, summary FROM entries WHERE id = ?1",
+            params![entry_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let Some((name_norm, summary)) = row else {
+        return Ok(());
+    };
+
+    let existing_alias: String = tx
+        .query_row(
+            "SELECT alias_tags FROM entry_fts WHERE rowid = ?1",
+            params![entry_id],
+            |r| r.get(0),
+        )
+        .optional()?
+        .unwrap_or_default();
+
+    let mut auto_stmt =
+        tx.prepare("SELECT tag FROM entry_tags WHERE entry_id = ?1 ORDER BY tag ASC")?;
+    let auto_tags: HashSet<String> = auto_stmt
+        .query_map(params![entry_id], |r| r.get::<_, String>(0))?
+        .flatten()
+        .map(|t| t.to_lowercase())
+        .collect();
+    drop(auto_stmt);
+
+    let mut user_stmt =
+        tx.prepare("SELECT tag FROM user_tags WHERE entry_id = ?1 ORDER BY tag ASC")?;
+    let user_tags: Vec<String> = user_stmt
+        .query_map(params![entry_id], |r| r.get(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    drop(user_stmt);
+
+    let removed_lower = removed_tag.map(|t| t.to_lowercase());
+    let mut tokens: Vec<String> = existing_alias
+        .split_whitespace()
+        .filter(|tok| {
+            let low = tok.to_lowercase();
+            if let Some(ref rem) = removed_lower
+                && &low == rem
+                && !auto_tags.contains(&low)
+            {
+                return false;
+            }
+            true
+        })
+        .map(|s| s.to_string())
+        .collect();
+
+    let mut seen: HashSet<String> = tokens.iter().map(|t| t.to_lowercase()).collect();
+    for t in auto_tags
+        .iter()
+        .cloned()
+        .chain(user_tags.iter().map(|u| u.to_lowercase()))
+    {
+        if seen.insert(t.clone()) {
+            tokens.push(t);
+        }
+    }
+    let alias_tags = tokens.join(" ");
+
+    tx.execute("DELETE FROM entry_fts WHERE rowid = ?1", params![entry_id])?;
+    tx.execute(
+        "INSERT INTO entry_fts (rowid, name_norm, alias_tags, summary_norm)
+         VALUES (?1, ?2, ?3, ?4)",
+        params![entry_id, name_norm, alias_tags, summary.to_lowercase()],
+    )?;
+    Ok(())
 }
 
 fn bump_revision(tx: &Transaction<'_>) -> Result<i64, CatalogError> {

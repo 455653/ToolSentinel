@@ -190,6 +190,8 @@ fn t10_frozen_benchmark_50_entries_30_answered_queries_and_zero_leak() {
                 kinds: vec![],
                 scope_ids: vec![root_a.id.clone()],
                 tags: vec![],
+                favorites_only: false,
+                sort_by: None,
                 cursor: None,
                 page_size: 10,
             })
@@ -231,6 +233,8 @@ fn t10_frozen_benchmark_50_entries_30_answered_queries_and_zero_leak() {
                 kinds: vec![],
                 scope_ids: vec![],
                 tags: vec![],
+                favorites_only: false,
+                sort_by: None,
                 cursor: None,
                 page_size: 20,
             })
@@ -250,6 +254,8 @@ fn t10_frozen_benchmark_50_entries_30_answered_queries_and_zero_leak() {
             kinds: vec![],
             scope_ids: vec![root_a.id.clone()],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: None,
             page_size: 5,
         })
@@ -267,6 +273,8 @@ fn t10_frozen_benchmark_50_entries_30_answered_queries_and_zero_leak() {
             kinds: vec![],
             scope_ids: vec![root_a.id.clone()],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: page1.next_cursor.clone(),
             page_size: 5,
         })
@@ -368,6 +376,8 @@ fn t09_scan_scheduler_three_scans_race_corrupt_stale_revoke_multi_tool_and_ipc()
             kinds: vec![],
             scope_ids: vec![],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: None,
             page_size: 20,
         })
@@ -395,6 +405,8 @@ fn t09_scan_scheduler_three_scans_race_corrupt_stale_revoke_multi_tool_and_ipc()
             kinds: vec![],
             scope_ids: vec![],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: None,
             page_size: 20,
         })
@@ -447,6 +459,8 @@ fn t09_scan_scheduler_three_scans_race_corrupt_stale_revoke_multi_tool_and_ipc()
             kinds: vec![],
             scope_ids: vec![],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: None,
             page_size: 10,
         })
@@ -466,6 +480,8 @@ fn t09_scan_scheduler_three_scans_race_corrupt_stale_revoke_multi_tool_and_ipc()
             kinds: vec![],
             scope_ids: vec![],
             tags: vec![],
+            favorites_only: false,
+            sort_by: None,
             cursor: None,
             page_size: 10,
         })

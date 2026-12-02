@@ -18,6 +18,11 @@
     "allow-copy-action",
     "allow-open-detail",
     "allow-get-ui-settings",
-    "allow-set-display-mode"
+    "allow-set-display-mode",
+    "allow-set-favorite",
+    "allow-add-user-tag",
+    "allow-remove-user-tag",
+    "allow-get-usage-overview",
+    "allow-clear-usage-history"
   ]
 }

@@ -6,6 +6,7 @@ import {
   DRAG_THRESHOLD_PX,
   getBackgroundPosition,
   isDragGesture,
+  resolveSkinSpritesheet,
 } from "../src/windows/Pet";
 
 describe("Phase 0 Experiment 2 - Ported PetWindow atlas & drag logic", () => {
@@ -25,5 +26,20 @@ describe("Phase 0 Experiment 2 - Ported PetWindow atlas & drag logic", () => {
     expect(isDragGesture(10, 10, 12, 12)).toBe(false);
     expect(isDragGesture(10, 10, 10 + 5, 10)).toBe(true);
     expect(isDragGesture(10, 10, 13, 14)).toBe(true);
+  });
+
+  it("resolves built-in legal skins and falls back on broken or unknown skin ids", () => {
+    const classic = resolveSkinSpritesheet("sentinel-classic");
+    expect(classic.fellBack).toBe(false);
+    expect(classic.url).toBeTruthy();
+
+    const amber = resolveSkinSpritesheet("sentinel-amber");
+    expect(amber.fellBack).toBe(false);
+    expect(amber.url).toBeTruthy();
+    expect(amber.url).not.toBe(classic.url);
+
+    const broken = resolveSkinSpritesheet("broken-missing-frames");
+    expect(broken.fellBack).toBe(true);
+    expect(broken.url).toBe(classic.url);
   });
 });

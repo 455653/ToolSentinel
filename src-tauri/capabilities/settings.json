@@ -15,6 +15,15 @@
     "allow-cancel-scan",
     "allow-get-scan-report",
     "allow-get-ui-settings",
-    "allow-set-display-mode"
+    "allow-set-display-mode",
+    "allow-get-usage-overview",
+    "allow-clear-usage-history",
+    "allow-get-hotkey-state",
+    "allow-set-hotkey",
+    "allow-get-skin-settings",
+    "allow-set-skin",
+    "allow-set-reduced-motion",
+    "allow-list-watch-statuses",
+    "allow-set-root-watch"
   ]
 }

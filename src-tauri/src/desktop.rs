@@ -247,6 +247,9 @@ pub fn execute_copy_action(
 
     clipboard.write_text(&lookup.text)?;
 
+    // Record in-app copy usage ONLY after verified clipboard write succeeds.
+    let _ = catalog.record_usage_event(lookup.entry_id, "copy");
+
     Ok(CopyActionResponse {
         copied: true,
         action_id: lookup.action_id.to_string(),

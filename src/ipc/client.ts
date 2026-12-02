@@ -145,6 +145,8 @@ export interface SearchEntriesRequest {
   kinds: string[];
   scopeIds: string[];
   tags: string[];
+  favoritesOnly?: boolean;
+  sortBy?: "relevance" | "recent" | "frequency";
   cursor?: string | null;
   pageSize: number;
 }
@@ -161,6 +163,10 @@ export interface SearchEntryItem {
   locator: string;
   freshness: string;
   tags: string[];
+  userTags: string[];
+  isFavorite: boolean;
+  viewCount: number;
+  copyCount: number;
   matchReason: string;
   primaryAction?: ActionView;
 }
@@ -243,10 +249,85 @@ export interface EntryView {
   presence: string;
   enabled: string;
   freshness: string;
+  isFavorite: boolean;
+  userTags: string[];
+  viewCount: number;
+  copyCount: number;
   tags: Array<{ tag: string; ruleId: string; reason: string }>;
   evidence: Array<{ id: string; origin: string; reference: string }>;
   actions: ActionView[];
   revision: string;
+}
+
+export interface UsageStatsItem {
+  entryId: string;
+  tool: string;
+  kind: string;
+  scope: string;
+  name: string;
+  summary: string;
+  isFavorite: boolean;
+  userTags: string[];
+  viewCount: number;
+  copyCount: number;
+  totalCount: number;
+  lastEventType: "view" | "copy" | string;
+  lastOccurredAt: string;
+}
+
+export interface UsageOverview {
+  metricScope: string;
+  totalViews: number;
+  totalCopies: number;
+  recentItems: UsageStatsItem[];
+  frequentItems: UsageStatsItem[];
+  revision: string;
+}
+
+export interface HotkeyState {
+  enabled: boolean;
+  shortcut: string;
+  status: "active" | "disabled" | "conflict" | "invalid" | "unsupported" | string;
+  conflictReason?: string;
+  fallbackHint: string;
+}
+
+export type ReducedMotionMode = "system" | "reduce" | "normal";
+
+export interface SkinDescriptor {
+  id: string;
+  name: string;
+  author: string;
+  license: string;
+  isBuiltin: boolean;
+  atlasWidth: number;
+  atlasHeight: number;
+  cellSize: number;
+  framesPerRow: number;
+  rows: number;
+  valid: boolean;
+  validationError?: string;
+}
+
+export interface SkinSettingsState {
+  requestedSkinId: string;
+  activeSkinId: string;
+  fellBack: boolean;
+  fallbackReason?: string;
+  reducedMotion: ReducedMotionMode;
+  skins: SkinDescriptor[];
+}
+
+export interface RootWatchStatus {
+  rootId: string;
+  enabled: boolean;
+  debounceMs: number;
+  running: boolean;
+  overflowCount: number;
+  triggeredScans: number;
+  droppedLateEvents: number;
+  lastEventAt?: string;
+  lastError?: string;
 }
 
 export function getEntry(entryId: string): Promise<EntryView> {
@@ -274,4 +355,56 @@ export function getUiSettings(): Promise<UiSettings> {
 
 export function setDisplayMode(mode: DisplayMode): Promise<DisplayMode> {
   return invoke<DisplayMode>("set_display_mode", { mode });
+}
+
+export function setFavorite(entryId: string, favorite: boolean): Promise<boolean> {
+  return invoke<boolean>("set_favorite", { entryId, favorite });
+}
+
+export function addUserTag(entryId: string, tag: string): Promise<string[]> {
+  return invoke<string[]>("add_user_tag", { entryId, tag });
+}
+
+export function removeUserTag(entryId: string, tag: string): Promise<string[]> {
+  return invoke<string[]>("remove_user_tag", { entryId, tag });
+}
+
+export function getUsageOverview(limit = 10): Promise<UsageOverview> {
+  return invoke<UsageOverview>("get_usage_overview", { limit });
+}
+
+export function clearUsageHistory(): Promise<string> {
+  return invoke<string>("clear_usage_history");
+}
+
+export function getHotkeyState(): Promise<HotkeyState> {
+  return invoke<HotkeyState>("get_hotkey_state");
+}
+
+export function setHotkey(enabled: boolean, shortcut: string): Promise<HotkeyState> {
+  return invoke<HotkeyState>("set_hotkey", { enabled, shortcut });
+}
+
+export function getSkinSettings(): Promise<SkinSettingsState> {
+  return invoke<SkinSettingsState>("get_skin_settings");
+}
+
+export function setSkin(skinId: string): Promise<SkinSettingsState> {
+  return invoke<SkinSettingsState>("set_skin", { skinId });
+}
+
+export function setReducedMotion(mode: ReducedMotionMode): Promise<SkinSettingsState> {
+  return invoke<SkinSettingsState>("set_reduced_motion", { mode });
+}
+
+export function listWatchStatuses(): Promise<RootWatchStatus[]> {
+  return invoke<RootWatchStatus[]>("list_watch_statuses");
+}
+
+export function setRootWatch(
+  rootId: string,
+  enabled: boolean,
+  debounceMs = 500,
+): Promise<RootWatchStatus> {
+  return invoke<RootWatchStatus>("set_root_watch", { rootId, enabled, debounceMs });
 }

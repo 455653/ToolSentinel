@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-add-user-tag"
+description = "Enables the add_user_tag command without any pre-configured scope."
+commands.allow = ["add_user_tag"]
+
+[[permission]]
+identifier = "deny-add-user-tag"
+description = "Denies the add_user_tag command without any pre-configured scope."
+commands.deny = ["add_user_tag"]
